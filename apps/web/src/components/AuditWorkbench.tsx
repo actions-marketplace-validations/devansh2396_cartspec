@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
@@ -44,7 +44,8 @@ const SAMPLE_STORES = ['allbirds.com', 'gymshark.com', 'ridge.com'];
 
 export function AuditWorkbench() {
   const searchParams = useSearchParams();
-  const initialStoreParam = searchParams.get('store') || searchParams.get('domain') || '';
+  const initialStoreParam =
+    searchParams.get('store') || searchParams.get('domain') || searchParams.get('url') || '';
   const refParam = (searchParams.get('ref') || '').toLowerCase();
   const isProductHuntRef = refParam === 'producthunt';
   const isHackerNewsRef = refParam === 'hn' || refParam === 'hackernews' || refParam === 'showhn';
@@ -81,6 +82,7 @@ export function AuditWorkbench() {
   const [inlineEmail, setInlineEmail] = useState('');
   const [inlineSaving, setInlineSaving] = useState(false);
   const [inlineNotice, setInlineNotice] = useState<{ ok: boolean; msg: string } | null>(null);
+  const inlineEmailInputRef = useRef<HTMLInputElement | null>(null);
 
   // Email-Gated Full CSV Export Unlock
   const [csvUnlocked, setCsvUnlocked] = useState(false);
@@ -106,6 +108,12 @@ export function AuditWorkbench() {
       } else {
         setReport(data.report);
         setLeadStoreUrl(data.report.origin);
+        try {
+          const syncedUrl = `/?store=${encodeURIComponent(data.report.domain)}${refParam ? `&ref=${encodeURIComponent(refParam)}` : ''}`;
+          window.history.replaceState(null, '', syncedUrl);
+        } catch {
+          // ignore history sync errors
+        }
         captureEvent('cartspec_audit_run', {
           domain: data.report.domain,
           platform: data.report.platform,
@@ -279,6 +287,8 @@ export function AuditWorkbench() {
           storeUrl: report.origin,
           plan: 'csv-export',
           skuCount: String(report.catalog?.sampledProducts || 'public-audit'),
+          ref: refParam || undefined,
+          score: report.score,
           companyWebsite: honeypot,
         }),
       });
@@ -348,6 +358,8 @@ export function AuditWorkbench() {
           storeUrl: leadStoreUrl || storeInput,
           plan: leadPlan,
           skuCount: leadSkuCount,
+          ref: refParam || undefined,
+          score: report?.score,
           companyWebsite: honeypot,
         }),
       });
@@ -384,6 +396,8 @@ export function AuditWorkbench() {
           storeUrl: report.origin,
           plan: 'free-weekly-alert',
           skuCount: String(report.catalog?.sampledProducts || 'public-audit'),
+          ref: refParam || undefined,
+          score: report.score,
           companyWebsite: honeypot,
         }),
       });
@@ -616,6 +630,53 @@ export function AuditWorkbench() {
                     </div>
                   );
                 })}
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-zinc-800/80 pt-4 sm:flex-row sm:items-center sm:justify-between md:col-span-3">
+                <div className="text-xs text-zinc-300">
+                  <span className="font-semibold text-white">
+                    {report.prioritizedFixes.length} prioritized fix{report.prioritizedFixes.length === 1 ? '' : 'es'}
+                  </span>{' '}
+                  detected on <span className="font-mono text-emerald-300">{report.domain}</span>
+                  {report.wafBlocked ? (
+                    <span className="ml-2 font-mono text-amber-300">(HTTP {report.fetchStatus || 403} WAF block flagged)</span>
+                  ) : report.contradictionPenalty && report.contradictionPenalty > 0 ? (
+                    <span className="ml-2 font-mono text-red-300">(-{report.contradictionPenalty} pts parity penalty)</span>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLeadPlan('dfy-249');
+                      captureEvent('cartspec_dfy_249_clicked', {
+                        domain: report.domain,
+                        placement: 'top_scorecard',
+                      });
+                      document.getElementById('founding-sync')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    Fix in 48h — $249
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openPaddleCheckout('pro')}
+                    className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-emerald-950 transition hover:bg-emerald-400"
+                  >
+                    Monitor Weekly — $29/mo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document.getElementById('inline-report-capture')?.scrollIntoView({ behavior: 'smooth' });
+                      setTimeout(() => inlineEmailInputRef.current?.focus(), 250);
+                    }}
+                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-emerald-500/60"
+                  >
+                    Email Full Diff Free
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -946,7 +1007,7 @@ export function AuditWorkbench() {
               )}
 
               {/* Inline Post-Audit Email Capture */}
-              <div className="mt-6 rounded-xl border border-emerald-500/35 bg-zinc-950/90 p-4">
+              <div id="inline-report-capture" className="mt-6 rounded-xl border border-emerald-500/35 bg-zinc-950/90 p-4">
                 <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
                   <div className="max-w-lg">
                     <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
@@ -959,6 +1020,7 @@ export function AuditWorkbench() {
                   </div>
                   <form onSubmit={handleInlineLeadSubmit} className="flex flex-1 flex-col gap-2 sm:flex-row sm:justify-end">
                     <input
+                      ref={inlineEmailInputRef}
                       type="email"
                       required
                       value={inlineEmail}
