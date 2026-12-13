@@ -5,7 +5,7 @@ import { GUIDES } from '@/lib/guides';
 import { SITE_URL } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date('2026-12-05T00:00:00Z');
+  const now = new Date('2026-12-13T00:00:00Z');
   return [
     { url: SITE_URL, lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE_URL}/benchmark`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },

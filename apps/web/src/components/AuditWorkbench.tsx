@@ -82,6 +82,13 @@ export function AuditWorkbench() {
   const [inlineSaving, setInlineSaving] = useState(false);
   const [inlineNotice, setInlineNotice] = useState<{ ok: boolean; msg: string } | null>(null);
 
+  // Email-Gated Full CSV Export Unlock
+  const [csvUnlocked, setCsvUnlocked] = useState(false);
+  const [showCsvPrompt, setShowCsvPrompt] = useState(false);
+  const [csvEmail, setCsvEmail] = useState('');
+  const [csvSaving, setCsvSaving] = useState(false);
+  const [csvError, setCsvError] = useState<string | null>(null);
+
   async function runAudit(targetDomain: string) {
     const clean = targetDomain.trim();
     if (!clean) return;
@@ -237,15 +244,61 @@ export function AuditWorkbench() {
     document.getElementById('founding-sync')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function handleDownloadCsv() {
-    if (!report?.catalog?.csv) return;
-    const blob = new Blob([report.catalog.csv], { type: 'text/csv;charset=utf-8;' });
+  function triggerCsvDownload(targetReport: StoreAuditReport) {
+    if (!targetReport?.catalog?.csv) return;
+    const blob = new Blob([targetReport.catalog.csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `cartspec-${report.domain}-shopify-metafields.csv`;
+    link.download = `cartspec-${targetReport.domain}-shopify-metafields.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  function handleDownloadCsv() {
+    if (!report?.catalog?.csv) return;
+    if (csvUnlocked) {
+      triggerCsvDownload(report);
+      return;
+    }
+    setCsvError(null);
+    setShowCsvPrompt(true);
+  }
+
+  async function handleCsvUnlockSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!report) return;
+    setCsvSaving(true);
+    setCsvError(null);
+    try {
+      const res = await fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: csvEmail,
+          storeUrl: report.origin,
+          plan: 'csv-export',
+          skuCount: String(report.catalog?.sampledProducts || 'public-audit'),
+          companyWebsite: honeypot,
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setCsvError(json.error || 'Please enter a valid work email.');
+        return;
+      }
+      captureEvent('cartspec_csv_unlocked', {
+        domain: report.domain,
+        sampledProducts: report.catalog?.sampledProducts || 0,
+      });
+      setCsvUnlocked(true);
+      setShowCsvPrompt(false);
+      triggerCsvDownload(report);
+    } catch {
+      setCsvError(`Network error unlocking CSV. Email ${CONTACT_EMAIL}.`);
+    } finally {
+      setCsvSaving(false);
+    }
   }
 
   async function handleCopyLiquid() {
@@ -468,6 +521,21 @@ export function AuditWorkbench() {
         {/* Real Live Audit Report */}
         {report && (
           <div className="mt-8 space-y-6">
+            {report.wafBlocked && (
+              <div className="flex items-start gap-3 rounded-2xl border border-amber-500/45 bg-amber-500/10 px-5 py-4 text-xs text-amber-100">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <div>
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    WAF / Bot-Challenge Detected (HTTP {report.fetchStatus || 403})
+                  </div>
+                  <p className="mt-1 leading-relaxed text-amber-100/90">
+                    {report.wafNote ||
+                      'Automated HTML inspection was blocked by an upstream WAF/bot wall, so score reflects blocked machine access rather than missing markup alone.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Top Scorecard Banner */}
             <div className="grid gap-5 rounded-2xl border border-zinc-800 bg-surface p-6 md:grid-cols-3">
               <div className="flex items-center gap-5">
@@ -766,12 +834,14 @@ export function AuditWorkbench() {
                 <div>
                   <h3 className="flex items-center gap-2 text-lg font-bold text-white">
                     <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
-                    Catalog Remediation &amp; Liquid Schema Exports
+                    {report.patchType === 'html_jsonld'
+                      ? 'Catalog Remediation & Schema.org JSON-LD Exports'
+                      : 'Catalog Remediation & Liquid Schema Exports'}
                   </h3>
                   <p className="mt-1 text-xs text-zinc-400">
                     {report.catalog.isShopifyProductsJson
                       ? `Sampled ${report.catalog.sampledProducts} live SKUs from /products.json (avg ${report.catalog.summary.averageAttributeScore}% attribute completeness, ${report.catalog.summary.missingBarcode} missing barcodes).`
-                      : 'Storefront did not expose public /products.json (or uses custom headless routing). Copy the Schema.org JSON-LD patch below or connect Shopify Admin in Pro.'}
+                      : 'Storefront did not expose public /products.json (or uses custom headless routing). Copy the drop-in Schema.org HTML JSON-LD patch below or connect Shopify Admin in Pro.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -782,7 +852,7 @@ export function AuditWorkbench() {
                       className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-emerald-950 transition hover:bg-emerald-400"
                     >
                       <Download className="h-4 w-4" />
-                      Download Shopify Metafield CSV
+                      {csvUnlocked ? 'Download Shopify Metafield CSV' : 'Unlock Full SKU CSV Free'}
                     </button>
                   )}
                   <button
@@ -791,10 +861,46 @@ export function AuditWorkbench() {
                     className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-emerald-500/60"
                   >
                     {copiedPatch ? <Check className="h-4 w-4 text-emerald-400" /> : <Code2 className="h-4 w-4" />}
-                    {copiedPatch ? 'Copied Liquid JSON-LD' : 'Copy Liquid JSON-LD Patch'}
+                    {report.patchType === 'html_jsonld'
+                      ? copiedPatch
+                        ? 'Copied HTML JSON-LD'
+                        : 'Copy HTML JSON-LD Patch'
+                      : copiedPatch
+                        ? 'Copied Liquid JSON-LD'
+                        : 'Copy Liquid JSON-LD Patch'}
                   </button>
                 </div>
               </div>
+
+              {showCsvPrompt && report.catalog.isShopifyProductsJson && !csvUnlocked && (
+                <form
+                  onSubmit={handleCsvUnlockSubmit}
+                  className="mt-4 flex flex-col gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4 sm:flex-row sm:items-center"
+                >
+                  <div className="flex-1 text-xs text-zinc-200">
+                    Enter your work or store email to download the instant bulk Shopify Metafield CSV for{' '}
+                    <span className="font-mono font-semibold text-white">{report.domain}</span>:
+                  </div>
+                  <input
+                    type="email"
+                    required
+                    value={csvEmail}
+                    onChange={(e) => setCsvEmail(e.target.value)}
+                    placeholder="founder@yourstore.com"
+                    aria-label="Email to unlock Shopify Metafield CSV"
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none sm:w-56"
+                  />
+                  <button
+                    type="submit"
+                    disabled={csvSaving}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-emerald-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                  >
+                    {csvSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                    {csvSaving ? 'Unlocking...' : 'Download CSV'}
+                  </button>
+                  {csvError && <p className="text-xs text-red-300 sm:ml-2">{csvError}</p>}
+                </form>
+              )}
 
               {report.catalog.isShopifyProductsJson && report.catalog.items.length > 0 && (
                 <div className="mt-5 overflow-x-auto">
@@ -885,7 +991,7 @@ export function AuditWorkbench() {
               </div>
 
               {/* Post-Audit Paid Conversion Bridge */}
-              <div className="mt-4 grid gap-4 border-t border-zinc-800 pt-5 md:grid-cols-2">
+              <div className="mt-4 grid gap-4 border-t border-zinc-800 pt-5 md:grid-cols-3">
                 <div className="flex flex-col justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -925,6 +1031,31 @@ export function AuditWorkbench() {
                     className="mt-3 w-full rounded-lg border border-zinc-600 bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition hover:border-emerald-500/60"
                   >
                     Unlock Agency Scale &mdash; $79/mo
+                  </button>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-xl border border-amber-500/35 bg-amber-500/5 p-4">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                        Done-For-You 48h Fix
+                      </span>
+                      <span className="font-mono text-xs font-bold text-white">$249 once</span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
+                      We fix <span className="font-mono text-white">{report.domain}</span> Offer parity, MerchantReturnPolicy, OfferShippingDetails &amp; robots.txt in 48h &mdash; pay only after verified green rescan.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLeadPlan('dfy-249');
+                      captureEvent('cartspec_dfy_249_clicked', { domain: report.domain });
+                      document.getElementById('founding-sync')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="mt-3 w-full rounded-lg border border-amber-500/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    Request 48h DFY Fix &mdash; $249
                   </button>
                 </div>
               </div>
@@ -1226,6 +1357,7 @@ export function AuditWorkbench() {
               >
                 <option value="pro">Founding Pro — $29/mo (up to 500 SKUs, reg $59)</option>
                 <option value="scale">Founding Scale — $79/mo (up to 5,000 SKUs, reg $159)</option>
+                <option value="dfy-249">Done-For-You 48h Schema &amp; Parity Fix ($249 one-time, pay after verification)</option>
               </select>
             </div>
 
