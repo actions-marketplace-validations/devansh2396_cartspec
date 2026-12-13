@@ -118,6 +118,10 @@ export interface StoreAuditReport {
   };
   contradictionPenalty?: number;
   evidenceTaxonomy?: EvidenceTaxonomy;
+  fetchStatus?: number;
+  wafBlocked?: boolean;
+  wafNote?: string;
+  patchType?: 'shopify_liquid' | 'html_jsonld';
   prioritizedFixes: PrioritizedFix[];
   liquidSchemaPatch: string;
 }

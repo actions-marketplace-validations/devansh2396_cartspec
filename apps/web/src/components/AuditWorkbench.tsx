@@ -468,6 +468,21 @@ export function AuditWorkbench() {
         {/* Real Live Audit Report */}
         {report && (
           <div className="mt-8 space-y-6">
+            {report.wafBlocked && (
+              <div className="flex items-start gap-3 rounded-2xl border border-amber-500/45 bg-amber-500/10 px-5 py-4 text-xs text-amber-100">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <div>
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    WAF / Bot-Challenge Detected (HTTP {report.fetchStatus || 403})
+                  </div>
+                  <p className="mt-1 leading-relaxed text-amber-100/90">
+                    {report.wafNote ||
+                      'Automated HTML inspection was blocked by an upstream WAF/bot wall, so score reflects blocked machine access rather than missing markup alone.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Top Scorecard Banner */}
             <div className="grid gap-5 rounded-2xl border border-zinc-800 bg-surface p-6 md:grid-cols-3">
               <div className="flex items-center gap-5">
@@ -766,12 +781,14 @@ export function AuditWorkbench() {
                 <div>
                   <h3 className="flex items-center gap-2 text-lg font-bold text-white">
                     <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
-                    Catalog Remediation &amp; Liquid Schema Exports
+                    {report.patchType === 'html_jsonld'
+                      ? 'Catalog Remediation & Schema.org JSON-LD Exports'
+                      : 'Catalog Remediation & Liquid Schema Exports'}
                   </h3>
                   <p className="mt-1 text-xs text-zinc-400">
                     {report.catalog.isShopifyProductsJson
                       ? `Sampled ${report.catalog.sampledProducts} live SKUs from /products.json (avg ${report.catalog.summary.averageAttributeScore}% attribute completeness, ${report.catalog.summary.missingBarcode} missing barcodes).`
-                      : 'Storefront did not expose public /products.json (or uses custom headless routing). Copy the Schema.org JSON-LD patch below or connect Shopify Admin in Pro.'}
+                      : 'Storefront did not expose public /products.json (or uses custom headless routing). Copy the drop-in Schema.org HTML JSON-LD patch below or connect Shopify Admin in Pro.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -791,7 +808,13 @@ export function AuditWorkbench() {
                     className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-emerald-500/60"
                   >
                     {copiedPatch ? <Check className="h-4 w-4 text-emerald-400" /> : <Code2 className="h-4 w-4" />}
-                    {copiedPatch ? 'Copied Liquid JSON-LD' : 'Copy Liquid JSON-LD Patch'}
+                    {report.patchType === 'html_jsonld'
+                      ? copiedPatch
+                        ? 'Copied HTML JSON-LD'
+                        : 'Copy HTML JSON-LD Patch'
+                      : copiedPatch
+                        ? 'Copied Liquid JSON-LD'
+                        : 'Copy Liquid JSON-LD Patch'}
                   </button>
                 </div>
               </div>

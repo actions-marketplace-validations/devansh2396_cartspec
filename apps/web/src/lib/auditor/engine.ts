@@ -499,6 +499,64 @@ function buildLiquidSchemaPatch(): string {
 </script>`;
 }
 
+function buildGenericJsonLdPatch(domain: string, origin: string): string {
+  return `<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Example Product Title",
+  "sku": "SKU-001",
+  "gtin13": "0000000000000",
+  "brand": {
+    "@type": "Brand",
+    "name": "${domain}"
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "${origin}/products/example-product",
+    "priceCurrency": "USD",
+    "price": "49.00",
+    "availability": "https://schema.org/InStock",
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "US",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+      "merchantReturnDays": 30,
+      "returnMethod": "https://schema.org/ReturnByMail",
+      "returnFees": "https://schema.org/FreeReturn"
+    },
+    "shippingDetails": {
+      "@type": "OfferShippingDetails",
+      "shippingRate": {
+        "@type": "MonetaryAmount",
+        "value": "0.00",
+        "currency": "USD"
+      },
+      "shippingDestination": {
+        "@type": "DefinedRegion",
+        "addressCountry": "US"
+      },
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 0,
+          "maxValue": 1,
+          "unitCode": "DAY"
+        },
+        "transitTime": {
+          "@type": "QuantitativeValue",
+          "minValue": 2,
+          "maxValue": 5,
+          "unitCode": "DAY"
+        }
+      }
+    }
+  }
+}
+</script>`;
+}
+
 function inspectVariantParity(
   productPages: Array<{ ok: boolean; url: string; text: string }>,
   products: RawShopifyProduct[],
@@ -642,6 +700,13 @@ export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditRe
   const catalog = analyzeShopifyCatalog(parsedProductsJson, domain);
   const parity = inspectVariantParity(productPages, parsedProductsJson?.products || []);
   const lowerHome = String(homeRes.text || '').toLowerCase();
+  const wafBlocked =
+    [403, 429, 503].includes(homeRes.status) ||
+    (!homeRes.ok &&
+      /just a moment|attention required|access denied|enable javascript and cookies|captcha/i.test(lowerHome));
+  const wafNote = wafBlocked
+    ? `HTTP ${homeRes.status || 403} bot/WAF challenge blocked automated HTML inspection. AI shopping crawlers (OAI-SearchBot, PerplexityBot) also hit this gate unless allowlisted.`
+    : undefined;
   const isShopify = catalog.isShopifyProductsJson || lowerHome.includes('cdn.shopify.com') || lowerHome.includes('shopify.theme');
 
   const htmlSignals = {
@@ -759,6 +824,13 @@ export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditRe
   ];
 
   const prioritizedFixes: PrioritizedFix[] = [];
+  if (wafBlocked && wafNote) {
+    prioritizedFixes.push({
+      severity: 'critical',
+      title: `Storefront Blocked Automated Audit (HTTP ${homeRes.status || 403} WAF Challenge)`,
+      detail: `${wafNote} Whitelist verified shopping agents or test a public product URL that does not return a Cloudflare/Akamai bot wall.`,
+    });
+  }
   if (parity.soldOutInStockMismatches > 0 || parity.priceMismatches > 0) {
     prioritizedFixes.push({
       severity: 'critical',
@@ -808,6 +880,8 @@ export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditRe
     });
   }
 
+  const patchType: 'shopify_liquid' | 'html_jsonld' = isShopify ? 'shopify_liquid' : 'html_jsonld';
+
   return {
     domain,
     origin,
@@ -825,7 +899,11 @@ export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditRe
     parity,
     contradictionPenalty,
     evidenceTaxonomy,
+    fetchStatus: homeRes.status,
+    wafBlocked,
+    wafNote,
+    patchType,
     prioritizedFixes,
-    liquidSchemaPatch: buildLiquidSchemaPatch(),
+    liquidSchemaPatch: isShopify ? buildLiquidSchemaPatch() : buildGenericJsonLdPatch(domain, origin),
   };
 }
