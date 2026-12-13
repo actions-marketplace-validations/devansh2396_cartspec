@@ -287,6 +287,8 @@ export function AuditWorkbench() {
           storeUrl: report.origin,
           plan: 'csv-export',
           skuCount: String(report.catalog?.sampledProducts || 'public-audit'),
+          ref: refParam || undefined,
+          score: report.score,
           companyWebsite: honeypot,
         }),
       });
@@ -356,6 +358,8 @@ export function AuditWorkbench() {
           storeUrl: leadStoreUrl || storeInput,
           plan: leadPlan,
           skuCount: leadSkuCount,
+          ref: refParam || undefined,
+          score: report?.score,
           companyWebsite: honeypot,
         }),
       });
@@ -392,6 +396,8 @@ export function AuditWorkbench() {
           storeUrl: report.origin,
           plan: 'free-weekly-alert',
           skuCount: String(report.catalog?.sampledProducts || 'public-audit'),
+          ref: refParam || undefined,
+          score: report.score,
           companyWebsite: honeypot,
         }),
       });

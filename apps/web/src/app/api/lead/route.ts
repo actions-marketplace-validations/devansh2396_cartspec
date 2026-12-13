@@ -18,6 +18,8 @@ export async function POST(request: Request) {
       storeUrl?: string;
       plan?: string;
       skuCount?: string;
+      ref?: string;
+      score?: number;
       companyWebsite?: string;
       internal?: boolean;
     };
@@ -30,6 +32,11 @@ export async function POST(request: Request) {
     const storeUrl = String(body.storeUrl || '').trim().slice(0, 200);
     const plan = String(body.plan || 'pro').trim().slice(0, 40);
     const skuCount = String(body.skuCount || '').trim().slice(0, 40);
+    const ref = String(body.ref || '').trim().toLowerCase().slice(0, 40) || null;
+    const score =
+      typeof body.score === 'number' && Number.isFinite(body.score)
+        ? Math.max(0, Math.min(100, Math.round(body.score)))
+        : null;
     const isInternal = Boolean(body.internal) || request.headers.get('x-cartspec-internal') === '1';
 
     if (!isInternal) {
@@ -52,6 +59,8 @@ export async function POST(request: Request) {
       storeUrl,
       plan,
       skuCount,
+      ref,
+      score,
       internal: isInternal,
       createdAt: new Date().toISOString(),
     };
