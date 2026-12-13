@@ -178,4 +178,115 @@ Disallow: /checkout`,
       },
     ],
   },
+  {
+    slug: 'shopify-catalog-requirements-chatgpt-shopping',
+    title: 'Shopify Catalog Listing Requirements for ChatGPT Shopping (2026 Technical Checklist)',
+    summary:
+      'Exact technical requirements ChatGPT Shopping (OAI-SearchBot), Perplexity Shopping, and UCP check on Shopify product pages — backed by our 52-brand audit.',
+    readTime: '6 min read',
+    updatedAt: '2026-12-13',
+    category: 'ChatGPT Shopping',
+    sections: [
+      {
+        heading: 'What ChatGPT Shopping Actually Parses on a Shopify Product URL',
+        body: [
+          'ChatGPT Shopping (OAI-SearchBot) does not evaluate Shopify hero banners or slide-out cart upsells. It retrieves machine-readable product offers by checking robots.txt permissions, Product + Offer Schema.org JSON-LD graphs, live /products.json stock and pricing parity, variant GTIN/UPC identifiers, and structured return + shipping policy objects.',
+          'Across the 45 live Shopify stores we audited in our 52-brand DTC benchmark, 83% omitted MerchantReturnPolicy, 88% omitted OfferShippingDetails transit and handling windows, and 87% had missing variant barcodes.',
+        ],
+      },
+      {
+        heading: '1. Allow OAI-SearchBot on Catalog Paths Without Opening Checkout',
+        body: [
+          'Audit templates/robots.txt.liquid so OAI-SearchBot and PerplexityBot can crawl /products/ and /collections/ cleanly while /cart, /checkout, and /account remain disallowed.',
+          'If a third-party app blocked all AI user agents site-wide, ChatGPT Shopping drops your product URLs before comparing prices or reviews.',
+        ],
+        codeTitle: 'robots.txt.liquid (ChatGPT Shopping + Perplexity Safe Allowlist)',
+        code: `User-agent: OAI-SearchBot
+Allow: /products/
+Allow: /collections/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /account
+
+User-agent: PerplexityBot
+Allow: /products/
+Allow: /collections/
+Disallow: /cart
+Disallow: /checkout`,
+      },
+      {
+        heading: '2. Required Product, Offer, GTIN & Policy Schema Fields',
+        body: [
+          'Ensure each render of a product URL outputs valid @type Product JSON-LD containing sku, gtin13/gtin12 (matching Shopify variant barcode), exact Offer price and priceCurrency, schema.org/InStock or OutOfStock availability matching selected_or_first_available_variant, hasMerchantReturnPolicy (merchantReturnDays, returnFees, returnPolicyCategory), and shippingDetails (handlingTime, transitTime, shippingRate).',
+          'You can test any storefront URL free in 5 seconds at cartspec.vespori.com or gate theme pull requests in GitHub Actions using npx cartspec audit <domain> --min-score 70.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Do Shopify stores need a separate feed app to show up in ChatGPT Shopping?',
+        a: 'No third-party feed tax is required for foundational retrieval. Allowing OAI-SearchBot in robots.txt and publishing accurate Product + Offer + MerchantReturnPolicy + OfferShippingDetails JSON-LD alongside clean variant GTINs covers the core storefront signal layer.',
+      },
+      {
+        q: 'How do I check whether my current Shopify theme passes?',
+        a: 'Paste your domain at https://cartspec.vespori.com or run npx cartspec audit yourstore.com --min-score 70 in your terminal. CartSpec inspects robots.txt, JSON-LD, /products.json parity, and exports a copy-paste Liquid patch.',
+      },
+    ],
+  },
+  {
+    slug: 'google-merchant-center-availability-mismatch-shopify',
+    title: 'Fixing Google Merchant Center Availability & Price Mismatches in Shopify Liquid',
+    summary:
+      'Why Shopify themes still emit schema.org/InStock when every variant in /products.json is sold out, and the 4-line Liquid fix plus CI gate.',
+    readTime: '5 min read',
+    updatedAt: '2026-12-13',
+    category: 'Merchant Center QA',
+    sections: [
+      {
+        heading: 'The Silent Shopify Theme Bug Triggering Disapprovals',
+        body: [
+          'One of the highest-impact contradictions CartSpec uncovered in our 52-brand audit happens when a Shopify theme hardcodes "InStock" or reads a stale page-level flag while /products.json reports available: false across every variant.',
+          'Google Merchant Center automated item updates compare your Merchant feed against live structured data on the landing page. An InStock JSON-LD tag on a sold-out product page triggers temporary item disapprovals, wasted ad spend, and trust-score drops.',
+        ],
+      },
+      {
+        heading: 'Fix Variant-Scoped Availability and Price in Liquid JSON-LD',
+        body: [
+          'Always bind both Product availability and Offer price inside JSON-LD to the exact variant state rendered in HTML (selected_or_first_available_variant for canonical variant pages, or explicit product.available guard for default templates) — never hardcode InStock.',
+        ],
+        codeTitle: 'snippets/cartspec-variant-parity.liquid',
+        code: `{%- assign current_variant = product.selected_or_first_available_variant -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ product.title | json }},
+  "offers": {
+    "@type": "Offer",
+    "url": {{ shop.url | append: current_variant.url | json }},
+    "priceCurrency": {{ cart.currency.iso_code | json }},
+    "price": {{ current_variant.price | divided_by: 100.0 | json }},
+    "availability": "https://schema.org/{% if current_variant.available %}InStock{% else %}OutOfStock{% endif %}"
+  }
+}
+</script>`,
+      },
+      {
+        heading: 'Catch Theme Regressions Before Merge With MIT CI Checks',
+        body: [
+          'Theme updates and merchandising app embeds regularly re-introduce conflicting JSON-LD scripts. Run npx cartspec audit yourstore.com --min-score 70 in GitHub Actions (devansh2396/cartspec@v0.1.3) to fail builds automatically whenever Offer availability or price contradicts live /products.json data.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'How does CartSpec detect JSON-LD vs /products.json contradictions?',
+        a: 'CartSpec fetches rendered product HTML alongside the store’s live /products.json endpoint, comparing JSON-LD Offer price and schema.org availability against variant availability and pricing in production — penalizing contradictions explicitly under our 4-bucket Evidence Taxonomy.',
+      },
+      {
+        q: 'Can CartSpec catch currency or price drift on variant-specific URLs?',
+        a: 'Yes. Both the web auditor and CLI parse Offer price and priceCurrency against live Shopify variant data so currency or price formatting mismatches surface immediately.',
+      },
+    ],
+  },
 ];

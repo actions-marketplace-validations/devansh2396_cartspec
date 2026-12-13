@@ -1,16 +1,16 @@
-# CartSpec — Stage 1 Live Scorecard & Dec 12 Validation Gate
+# CartSpec — Stage 1 Live Scorecard & 30-Day Compounding Sprint
 
-**Updated:** `2026-12-07T04:34:30Z`  
-**Stage:** `$0` Pre-Launch & Validation Sprint (`ShipCraft Labs • devansh@vespori.com`)
+**Updated:** `2026-12-13T17:38:00Z`  
+**Stage:** `$0` Compounding Validation & Growth Sprint (`ShipCraft Labs • devansh@vespori.com`)
 
-| Real-Outcome Metric | Dec 12 Gate Target | Current Verified | Status |
+| Real-Outcome Metric | 30-Day Target (`Dec 8 → Jan 7`) | Current Verified | Status |
 | :--- | :---: | :---: | :--- |
-| Live Storefront Auditor + Paddle Checkout | `HTTP 200` + fail-closed webhook | `https://cartspec.vespori.com/` · 10-min cache + IP rate limits · `?ref=hn` + dynamic OG `/api/og` · fail-closed `/api/admin/leads` · `85` built routes | Live |
-| Shopify Merchant & App Capabilities | Verified Admin GraphQL write-back | `cartspec-dev.myshopify.com` OAuth (`expiring=1`), `cartspec.*` metafields, Liquid patch & Parity check (`$19` App Store registration deferred until Stage-1 pull) | Verified |
-| npm CLI, SKILL.md & GitHub Action | Distributed & live npm `latest` | `cartspec@0.1.2` (`--min-score`, web link, bundled `SKILL.md`; **`451` 7d npm downloads**) · `v0.1.2` Release · `14` GitHub topics · Marketplace `v0.1.2` | Live |
-| Live External Funnel (`Blob Telemetry`) | `>= 15` audits / `>= 1` lead | **`2` external audits** (`allbirds.com` + live funnel tracking, latest `2026-12-06T14:27:53Z`) · `0` external leads · `0` payments | Tracking |
-| Outbound Verified Builder/Agency Queue | `30` contacted across Waves 1–4 | **`16/30` sent** (`5/5` Wave-1 + `5/5` Wave-2 + `6/10` Wave-4 via `devansh@vespori.com`) · `4` Wave-4 + `10` Wave-3 Shopify Plus/Agency buyers queued (`1` Agensi partner lead replied + `1` Medium engineering response shipped) | Active |
-| Directories, Awesome-Lists & Social | Multi-channel pull live | PH `2026-12-08 13:35 IST` · `Show HN` `2026-12-09 20:30 IST` · SaaSHub · AlternativeTo · DevHunt · `2` Medium guides · `3` YouTube videos · **`4` awesome PRs** | Live |
+| Live Storefront Auditor + Paddle Checkout | `HTTP 200` + fail-closed webhook | `https://cartspec.vespori.com/` (`81de183` · `/favicon.ico` + `/icon.svg` + 1-click X/LinkedIn audit sharing + ShipCraft Labs footer) · 4-bucket Evidence Taxonomy · `86` built routes | Live |
+| Shopify Merchant & App Capabilities | Verified Admin GraphQL write-back | `cartspec-dev.myshopify.com` OAuth (`expiring=1`), `cartspec.*` metafields, Liquid patch & Parity check (`$19` App Store registration deferred until pull) | Verified |
+| npm CLI, SKILL.md & GitHub Action | Distributed & live npm `latest` | `cartspec@0.1.3` (`--min-score`, web link, bundled `SKILL.md`; **`561` 7d npm downloads**) · `v0.1.3` Release · `14` GitHub topics · Marketplace `v0.1.3` | Live |
+| Live External Funnel (`Blob Telemetry`) | `>= 25` audits / `>= 1` lead | **`16` external audits** (latest `2026-12-13T15:13:32Z`) · `0` external leads · `0` payments | Tracking |
+| Outbound Verified Builder/Agency Queue | `30` contacted across Waves 1–4 | **`21/30` sent** (`5/5` Wave-1 + `5/5` Wave-2 + `10/10` Wave-4 + `1/10` Wave-3 + `1` Day-3 follow-up via `devansh@vespori.com`) · `9` Wave-3 Shopify Plus/Agency buyers queued (`3` warm replies: Agensi, Sudhakar, Shane @ Coastal Roots + `1` Medium engineering response shipped) | Active |
+| Directories, Awesome-Lists & Social | Multi-channel pull live | PH `2026-12-08` · `Show HN` `2026-12-14 20:30 IST` · SaaSHub APPROVED · AlternativeTo · DevHunt · `2` Medium guides · `3` YouTube videos · **`4` awesome PRs** | Live |
 | Capital Spent (`$150` Studio Survival Cap) | `$0` until revenue | **`$0.00` spent on CartSpec** (`$121.01` remaining of `$150` studio cap) | Compliant |
 
 ---
