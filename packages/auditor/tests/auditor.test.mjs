@@ -9,6 +9,7 @@ import {
   classifyEvidenceTaxonomy,
   computeAgenticScore,
   extractJsonLdSummary,
+  handleMcpRequest,
   inspectVariantParity,
   isPrivateOrReservedIp,
   normalizeStoreUrl,
@@ -259,4 +260,61 @@ test('classifyEvidenceTaxonomy & computeAgenticScore distinguish contradictions,
   });
   assert.equal(taxMissing.humanPolicyFallbacks.length, 0);
   assert.equal(taxMissing.missingFields.length, 2);
+});
+
+test('MCP handleMcpRequest handles initialize, ping, tools/list, tools/call, errors, and notifications', async () => {
+  const initRes = await handleMcpRequest({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
+  assert.equal(initRes.result.protocolVersion, '2024-11-05');
+  assert.equal(initRes.result.serverInfo.name, 'cartspec');
+  assert.ok(initRes.result.capabilities.tools);
+
+  const notifRes = await handleMcpRequest({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
+  assert.equal(notifRes, null);
+
+  const pingRes = await handleMcpRequest({ jsonrpc: '2.0', id: 2, method: 'ping', params: {} });
+  assert.deepEqual(pingRes, { jsonrpc: '2.0', id: 2, result: {} });
+
+  const listRes = await handleMcpRequest({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} });
+  const toolNames = listRes.result.tools.map((t) => t.name);
+  assert.deepEqual(toolNames, ['audit_storefront', 'generate_schema_patch']);
+
+  const mockReport = {
+    domain: 'allbirds.com',
+    platform: 'Shopify',
+    score: 76,
+    grade: 'B',
+    robots: { blockedCount: 0, bots: [] },
+    jsonLd: { hasReturnPolicy: false, hasShippingDetails: true },
+    parity: { checkedProducts: 1, soldOutInStockMismatches: 1, priceMismatches: 0, notes: ['Out of stock Offer says InStock'] },
+    contradictionPenalty: 5,
+    evidenceTaxonomy: { summary: { verifiedCount: 4, contradictionCount: 1, fallbackCount: 1, missingCount: 0 } },
+    prioritizedFixes: [
+      { severity: 'critical', title: 'Fix 1 Variant Price/Availability Mismatch', detail: 'Drift detected' },
+      { severity: 'high', title: 'Add MerchantReturnPolicy JSON-LD', detail: 'Missing machine policy' },
+    ],
+    liquidSchemaPatch: '<script type="application/ld+json">{"@type":"Product"}</script>',
+  };
+
+  const auditCall = await handleMcpRequest(
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'audit_storefront', arguments: { domain: 'allbirds.com' } } },
+    { auditStorefront: async () => mockReport },
+  );
+  assert.equal(auditCall.result.content[0].type, 'text');
+  assert.ok(auditCall.result.content[0].text.includes('76/100'));
+  assert.ok(auditCall.result.content[0].text.includes('allbirds.com'));
+
+  const patchCall = await handleMcpRequest(
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'generate_schema_patch', arguments: { domain: 'allbirds.com' } } },
+    { auditStorefront: async () => mockReport },
+  );
+  assert.ok(patchCall.result.content[0].text.includes('application/ld+json'));
+  assert.ok(patchCall.result.content[0].text.includes('Add MerchantReturnPolicy JSON-LD'));
+
+  const unknownCall = await handleMcpRequest({
+    jsonrpc: '2.0',
+    id: 6,
+    method: 'tools/call',
+    params: { name: 'nonexistent_tool', arguments: { domain: 'allbirds.com' } },
+  });
+  assert.equal(unknownCall.error.code, -32601);
 });

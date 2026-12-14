@@ -7,7 +7,7 @@
 `https://cartspec.vespori.com` *(or `https://github.com/devansh2396/cartspec`)*
 
 **Timing Window:**
-Locked slot: `2026-12-09 07:00 AM PT` / `20:30 IST` via `task-10061` under verified HN account `devansh2396` (strictly respecting Hacker News rules: zero upvote asks, honest engineering breakdown in Comment #1).
+Locked slot: `2026-12-14 07:00 AM PT` / `20:30 IST` via `task-14600` under verified HN account `devansh2396` (strictly respecting Hacker News rules: zero upvote asks, honest engineering breakdown in Comment #1).
 
 ---
 
@@ -23,7 +23,7 @@ Over the past few days I ran a deterministic pass across 52 public DTC stores (4
 
 CartSpec has two parts, both runnable without creating an account:
 
-1. **Zero-dependency MIT CLI & GitHub Action (`npx cartspec audit <domain> --min-score 70`):** Checks 7 AI crawler rules in `robots.txt`, parses `@graph` JSON-LD, compares live product page Offers against `/products.json` price/availability, separates findings into a 4-bucket Evidence Taxonomy (`Verified Checkout Facts`, `Contradictions` with a score reconciliation penalty, `Human Policy Fallbacks`, and `Missing Fields`), and prints prioritized fixes plus a drop-in Liquid snippet.
+1. **Zero-dependency MIT CLI, GitHub Action & stdio MCP server (`npx cartspec audit <domain> --min-score 70` or `npx -y cartspec mcp`, `v0.1.4`):** Checks 7 AI crawler rules in `robots.txt`, detects HTTP 403/WAF bot-challenge blocks explicitly instead of misreporting missing schema, parses `@graph` JSON-LD, compares live product page Offers against `/products.json` price/availability, separates findings into a 4-bucket Evidence Taxonomy (`Verified Checkout Facts`, `Contradictions` with a score reconciliation penalty, `Human Policy Fallbacks`, and `Missing Fields`), and outputs ready-to-paste Shopify Liquid fixes or platform-agnostic HTML `<script type="application/ld+json">` patches for non-Shopify storefronts (also exposed as `audit_storefront` and `generate_schema_patch` MCP tools for Claude Desktop / Cursor). Plus 5 live engineering guides documenting Merchant Center and AI crawler behavior at `/guides`.
 2. **Scoped Shopify OAuth enricher (`cartspec.*` metafields):** For merchants who want an automated catalog pass, it requests expiring OAuth tokens, extracts verifiable attributes (materials, care instructions, use cases) into an isolated `cartspec` metafield namespace via `metafieldsSet`, and supports 1-click full rollback via `metafieldsDelete` without touching theme files.
 
 Repo + MIT auditor: https://github.com/devansh2396/cartspec

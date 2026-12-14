@@ -1,4 +1,5 @@
 export { auditStorefront } from './audit.mjs';
+export { handleMcpRequest, startMcpServer } from './mcp.mjs';
 export {
   AI_SHOPPING_BOTS,
   analyzeShopifyCatalog,

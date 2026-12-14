@@ -12,6 +12,21 @@ npx cartspec audit allbirds.com
 npx cartspec audit tecovas.com --json
 ```
 
+## MCP Server (Claude Desktop / Cursor / Windsurf)
+
+CartSpec includes a zero-dependency stdio MCP server exposing `audit_storefront` and `generate_schema_patch`:
+
+```json
+{
+  "mcpServers": {
+    "cartspec": {
+      "command": "npx",
+      "args": ["-y", "cartspec", "mcp"]
+    }
+  }
+}
+```
+
 ## What It Audits Deterministically
 
 1. **`robots.txt` AI Crawler Directives:** `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, `Google-Extended`, `ClaudeBot`, `Anthropic-AI`, and wildcard rules.

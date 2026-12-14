@@ -15,6 +15,8 @@ Execute the zero-dependency MIT CLI against the store domain without requiring l
 npx cartspec audit <store-domain> --json
 ```
 
+Or run the native stdio MCP server (`npx -y cartspec mcp`) exposing `audit_storefront` and `generate_schema_patch`.
+
 (Human-readable report: `npx cartspec audit <store-domain>`, strict CI gate: `npx cartspec audit <store-domain> --min-score 70`.)
 
 Inspect the JSON output across these 6 deterministic layers:
