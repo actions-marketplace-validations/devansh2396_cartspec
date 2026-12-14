@@ -6,11 +6,24 @@
 
 Built by [ShipCraft Labs](https://vespori.com) (`devansh@vespori.com`), CartSpec audits live stores deterministically for compatibility with AI shopping agents (ChatGPT Shopping / `OAI-SearchBot`, Perplexity / `PerplexityBot`, Google AI Mode / UCP, Shop MCP, ClaudeBot) and applies 1-click reversible Shopify Admin GraphQL metafields.
 
-## Quickstart (`npx` CLI)
+## Quickstart (`npx` CLI & Zero-Dep MCP Server)
 
 ```bash
 npx cartspec audit allbirds.com
 npx cartspec audit tecovas.com --json
+```
+
+Or wire CartSpec directly into Claude Desktop, Cursor, or any stdio MCP client (`audit_storefront` + `generate_schema_patch`):
+
+```json
+{
+  "mcpServers": {
+    "cartspec": {
+      "command": "npx",
+      "args": ["-y", "cartspec", "mcp"]
+    }
+  }
+}
 ```
 
 ## Install as an AI Agent Skill (`SKILL.md`)

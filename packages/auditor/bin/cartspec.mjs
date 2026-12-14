@@ -1,19 +1,27 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { auditStorefront } from '../src/audit.mjs';
+import { startMcpServer } from '../src/mcp.mjs';
 
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       json: { type: 'boolean', default: false },
+      mcp: { type: 'boolean', default: false },
       'min-score': { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
 
+  if (values.mcp || positionals[0] === 'mcp') {
+    await startMcpServer();
+    return;
+  }
+
   if (values.help || positionals.length === 0) {
     console.log('Usage: cartspec audit <store-domain> [--json] [--min-score <0-100>]');
+    console.log('       cartspec mcp');
     process.exit(values.help ? 0 : 2);
   }
 
