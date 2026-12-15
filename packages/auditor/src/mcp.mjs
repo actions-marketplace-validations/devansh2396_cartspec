@@ -3,14 +3,21 @@ import { auditStorefront } from './audit.mjs';
 export const MCP_PROTOCOL_VERSION = '2024-11-05';
 export const MCP_SERVER_INFO = {
   name: 'cartspec',
-  version: '0.1.4',
+  version: '0.1.6',
 };
 
 export const MCP_TOOLS = [
   {
     name: 'audit_storefront',
     description:
-      'Audit any live Shopify or DTC e-commerce storefront for AI shopping agent readiness (ChatGPT Shopping OAI-SearchBot, PerplexityBot, Product JSON-LD, MerchantReturnPolicy, OfferShippingDetails, Evidence Taxonomy, and live /products.json Offer parity).',
+      'Use this read-only diagnostic tool FIRST when asked to check, score, or audit a live Shopify or DTC storefront URL. Returns the 0-100 AI shopping readiness score, grade, robots.txt crawler rules (OAI-SearchBot, PerplexityBot, ClaudeBot), Evidence Taxonomy, and prioritized fixes. Does not generate Liquid template code (use generate_schema_patch only when remediation code is requested).',
+    annotations: {
+      title: 'Audit Live Storefront Score & Parity',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: 'object',
       properties: {
@@ -25,7 +32,14 @@ export const MCP_TOOLS = [
   {
     name: 'generate_schema_patch',
     description:
-      'Inspect a live storefront and generate a paste-ready Shopify Liquid MerchantReturnPolicy and OfferShippingDetails JSON-LD patch with live InStock/OutOfStock parity guard and policy/parity findings.',
+      'Use this code-generation tool ONLY when asked to fix, patch, or output paste-ready Shopify Liquid MerchantReturnPolicy and OfferShippingDetails JSON-LD remediation code for a storefront. Returns copy-paste Liquid snippet code alongside missing policy and InStock/OutOfStock variant parity findings rather than a full storefront scorecard.',
+    annotations: {
+      title: 'Generate Shopify Liquid JSON-LD Patch',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: 'object',
       properties: {

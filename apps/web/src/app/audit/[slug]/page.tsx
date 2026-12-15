@@ -12,8 +12,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const decoded = decodeURIComponent(slug).toLowerCase();
   const brand = benchmarkData.brands.find((b) => b.domain === decoded);
   if (!brand) return {};
-  const title = `${brand.brand} (${brand.domain}) AI Shopping Readiness Audit — ${brand.score}/100`;
-  const description = `Live ChatGPT Shopping, Perplexity & Shopify Schema audit for ${brand.brand} (${brand.domain}): ${brand.score}/100 (Grade ${brand.grade}), MerchantReturnPolicy=${brand.hasReturnPolicy ? 'PASS' : 'MISSING'}, OfferShippingDetails=${brand.hasShippingDetails ? 'PASS' : 'MISSING'}.`;
+  const title = `${brand.brand} (${brand.domain}) Shopify Schema & AI Shopping Audit: ${brand.score}/100 (Grade ${brand.grade})`;
+  const description = `Live Shopify JSON-LD, /products.json stock parity & ChatGPT Shopping audit for ${brand.brand} (${brand.domain}): ${brand.score}/100 (Grade ${brand.grade}). Return policy: ${brand.hasReturnPolicy ? 'PASS' : 'MISSING'}. Shipping SLA: ${brand.hasShippingDetails ? 'PASS' : 'MISSING'}.`;
   const ogImageUrl = `${SITE_URL}/api/og?store=${encodeURIComponent(brand.domain)}`;
   return {
     title,

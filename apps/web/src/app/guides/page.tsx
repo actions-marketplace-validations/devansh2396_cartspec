@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { GUIDES } from '@/lib/guides';
 
 export const metadata = {
-  title: 'Agentic Commerce & Shopify Schema Guides',
+  title: 'Fix Shopify JSON-LD, Merchant Center Parity & ChatGPT Shopping Guides',
   description:
-    'Copy-paste Shopify Liquid snippets, AI crawler robots.txt rules, and metafield architecture guides for ChatGPT Shopping, Perplexity, and UCP.',
+    'Copy-paste Shopify Liquid fixes for InStock/sold-out Offer mismatches, missing MerchantReturnPolicy & OfferShippingDetails JSON-LD, and AI crawler robots.txt rules.',
 };
 
 export default function GuidesIndexPage() {
