@@ -26,6 +26,14 @@ Or wire CartSpec directly into Claude Desktop, Cursor, or any stdio MCP client (
 }
 ```
 
+## Glama MCP Server
+
+[![devansh2396/cartspec MCP server](https://glama.ai/mcp/servers/devansh2396/cartspec/badges/score.svg)](https://glama.ai/mcp/servers/devansh2396/cartspec)
+
+CartSpec is indexed in the Glama MCP directory (`https://glama.ai/mcp/servers/devansh2396/cartspec`) and Official MCP Registry (`io.github.devansh2396/cartspec`), where you can:
+- Browse the server's tools (`audit_storefront`, `generate_schema_patch`) and check its quality score
+- Test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
+
 ## Install as an AI Agent Skill (`SKILL.md`)
 
 Use [`skills/cartspec-shopify-audit/SKILL.md`](skills/cartspec-shopify-audit/SKILL.md) with Claude Code, Cursor, Codex, or Gemini CLI so your coding agent can audit live storefronts, catch `InStock`/`/products.json` Offer mismatches, and generate safe Liquid JSON-LD patches automatically.
@@ -56,7 +64,7 @@ jobs:
   cartspec:
     runs-on: ubuntu-latest
     steps:
-      - uses: devansh2396/cartspec@v0.1.3
+      - uses: devansh2396/cartspec@v0.1.5
         with:
           store: allbirds.com
           min_score: 70
