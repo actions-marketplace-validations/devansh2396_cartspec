@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.devansh2396/cartspec",
+  "title": "CartSpec",
+  "description": "Audit Shopify storefronts for AI shopping agents (ChatGPT, Perplexity, UCP) and generate JSON-LD.",
+  "repository": {
+    "url": "https://github.com/devansh2396/cartspec",
+    "source": "github"
+  },
+  "version": "0.1.5",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "cartspec",
+      "version": "0.1.5",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}
