@@ -125,6 +125,14 @@ export async function auditStorefront(rawStoreUrl) {
       detail: `Rendered JSON-LD differs from live Shopify /products.json variant states (${parity.notes.slice(0, 2).join('; ')}), risking Google Merchant Center & ChatGPT Shopping disapprovals.`,
     });
   }
+  if (parity.duplicateProductSchemaPages > 0) {
+    prioritizedFixes.push({
+      severity: 'high',
+      title: `Consolidate Duplicate Product JSON-LD Scripts (${parity.duplicateProductSchemaPages} Page(s))`,
+      detail:
+        'Multiple competing <script type="application/ld+json"> Product blocks exist on the same product page (usually Dawn/theme markup colliding with an SEO or review app). Remove the older app embed or switch CartSpec Theme Embed to policy-only mode so Google Merchant Center sees one authoritative ProductGroup.',
+    });
+  }
   if (robots.blockedCount > 0) {
     prioritizedFixes.push({
       severity: 'critical',

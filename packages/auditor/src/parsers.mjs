@@ -520,6 +520,7 @@ export function inspectVariantParity(productPages, products) {
   let checkedProducts = 0;
   let soldOutInStockMismatches = 0;
   let priceMismatches = 0;
+  let duplicateProductSchemaPages = 0;
   const notes = [];
 
   for (const page of Array.isArray(productPages) ? productPages : []) {
@@ -536,15 +537,34 @@ export function inspectVariantParity(productPages, products) {
 
     const regex = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
     const nodes = [];
+    let productScriptBlocks = 0;
     let match;
     while ((match = regex.exec(page.text)) !== null) {
       const rawJson = match[1].trim();
       if (!rawJson) continue;
       try {
-        flattenJsonLdNodes(JSON.parse(rawJson), nodes);
+        const blockNodes = [];
+        flattenJsonLdNodes(JSON.parse(rawJson), blockNodes);
+        if (
+          blockNodes.some((n) => {
+            const types = normalizeTypes(n);
+            return types.includes('Product') || types.includes('ProductGroup');
+          })
+        ) {
+          productScriptBlocks += 1;
+        }
+        nodes.push(...blockNodes);
       } catch {
         // skip invalid JSON-LD block
       }
+    }
+
+    const label = product.title || handle;
+    if (productScriptBlocks > 1) {
+      duplicateProductSchemaPages += 1;
+      notes.push(
+        `${label}: ${productScriptBlocks} competing Product JSON-LD script blocks on one page (theme + SEO/review app conflict causing Google Merchant Center warnings)`,
+      );
     }
 
     const offerNodes = [];
@@ -562,7 +582,6 @@ export function inspectVariantParity(productPages, products) {
     if (offerNodes.length === 0) continue;
 
     checkedProducts += 1;
-    const label = product.title || handle;
 
     const hasAvailabilityField = product.variants.some((v) => typeof v.available === 'boolean');
     const allSoldOut = hasAvailabilityField && product.variants.every((v) => v.available === false);
@@ -594,7 +613,7 @@ export function inspectVariantParity(productPages, products) {
     }
   }
 
-  return { checkedProducts, soldOutInStockMismatches, priceMismatches, notes };
+  return { checkedProducts, soldOutInStockMismatches, priceMismatches, duplicateProductSchemaPages, notes };
 }
 
 /**
@@ -610,7 +629,7 @@ export function classifyEvidenceTaxonomy({ jsonLd, htmlSignals, parity, catalog 
   const humanPolicyFallbacks = [];
   const missingFields = [];
 
-  const safeParity = parity || { checkedProducts: 0, soldOutInStockMismatches: 0, priceMismatches: 0, notes: [] };
+  const safeParity = parity || { checkedProducts: 0, soldOutInStockMismatches: 0, priceMismatches: 0, duplicateProductSchemaPages: 0, notes: [] };
   const safeHtml = htmlSignals || {};
 
   if (jsonLd?.productCount > 0) {
@@ -631,6 +650,11 @@ export function classifyEvidenceTaxonomy({ jsonLd, htmlSignals, parity, catalog 
   if (safeParity.priceMismatches > 0) {
     contradictions.push(
       `Offer price drift (${safeParity.priceMismatches}): JSON-LD price disagrees with live /products.json variant price`,
+    );
+  }
+  if (safeParity.duplicateProductSchemaPages > 0) {
+    contradictions.push(
+      `Duplicate Product JSON-LD blocks (${safeParity.duplicateProductSchemaPages} page(s)): multiple competing Product script tags collide on the same product page`,
     );
   }
 

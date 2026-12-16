@@ -32,7 +32,7 @@ CartSpec includes a zero-dependency stdio MCP server exposing `audit_storefront`
 ## What It Audits Deterministically
 
 1. **`robots.txt` AI Crawler Directives:** `OAI-SearchBot`, `GPTBot`, `PerplexityBot`, `Google-Extended`, `ClaudeBot`, `Anthropic-AI`, and wildcard rules.
-2. **Schema.org Policy & Offer Graph:** Extracts `Product`, `Offer`, `GTIN`/`SKU`, `MerchantReturnPolicy`, `OfferShippingDetails`, and `AggregateRating` from live HTML JSON-LD blocks.
+2. **Schema.org Policy, Offer & Conflict Graph:** Extracts `Product`, `ProductGroup`, `Offer`, `GTIN`/`SKU`, `MerchantReturnPolicy`, `OfferShippingDetails`, and `AggregateRating` from live HTML JSON-LD blocks, and flags competing duplicate `Product` JSON-LD script tags colliding on the same product page.
 3. **Agent Discovery Endpoints:** Checks `/sitemap.xml`, `/llms.txt`, `/.well-known/ucp`, and `/.well-known/mcp`.
 4. **Live Shopify `/products.json` Telemetry:** Samples up to 25 SKUs for barcode/GTIN completeness, SKU codes, weights, descriptions, and exports a ready-to-import Shopify Metafields CSV + hardened Shopify Markets Liquid JSON-LD patch (zero-decimal currencies `JPY`/`KRW`/`VND`, numeric 8/12/13/14-digit GTIN check, and multi-variant `ProductGroup`/`hasVariant`).
 
@@ -41,7 +41,7 @@ CartSpec includes a zero-dependency stdio MCP server exposing `audit_storefront`
 Fail theme or Hydrogen CI builds before a merge accidentally blocks `OAI-SearchBot` or strips JSON-LD schema:
 
 ```yaml
-- uses: devansh2396/cartspec@v0.1.8
+- uses: devansh2396/cartspec@v0.1.9
   with:
     store: yourstore.com
     min_score: 70

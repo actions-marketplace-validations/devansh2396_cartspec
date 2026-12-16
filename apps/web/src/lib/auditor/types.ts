@@ -114,6 +114,7 @@ export interface StoreAuditReport {
     checkedProducts: number;
     soldOutInStockMismatches: number;
     priceMismatches: number;
+    duplicateProductSchemaPages?: number;
     notes: string[];
   };
   contradictionPenalty?: number;
