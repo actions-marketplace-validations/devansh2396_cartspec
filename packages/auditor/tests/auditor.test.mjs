@@ -177,6 +177,27 @@ test('inspectVariantParity detects sold-out InStock & price mismatches and Liqui
   assert.ok(liquidPatch.includes('OfferShippingDetails'));
 });
 
+test('buildLiquidSchemaPatch handles zero-decimal currencies, GTIN validation, and ProductGroup variants safely', () => {
+  const patch = buildLiquidSchemaPatch();
+  for (const token of [
+    'zero_decimal_currencies',
+    'JPY',
+    'KRW',
+    'VND',
+    'is_valid_gtin_len',
+    'barcode_non_digits',
+    'ProductGroup',
+    'hasVariant',
+    'variant.available',
+    'MerchantReturnPolicy',
+    'OfferShippingDetails',
+  ]) {
+    assert.ok(patch.includes(token), `expected patch to include ${token}`);
+  }
+  assert.equal(patch.includes('product.available'), false);
+  assert.equal(patch.includes('and (barcode_len'), false);
+});
+
 const CLI_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'cartspec.mjs');
 
 test('cartspec CLI --help displays --min-score usage', () => {

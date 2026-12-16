@@ -85,18 +85,36 @@ Disallow: /checkout`,
           'Adding a dedicated Liquid snippet right inside templates/product.liquid or snippets/meta-tags.liquid resolves policy ambiguity deterministically across your entire catalog.',
         ],
         codeTitle: 'snippets/cartspec-agentic-policy.liquid',
-        code: `<script type="application/ld+json">
+        code: `{%- assign zero_decimal_currencies = 'JPY,KRW,VND,CLP,ISK,TWD,HUF,UGX,RWF,PYG' | split: ',' -%}
+{%- assign currency_code = cart.currency.iso_code | default: shop.currency -%}
+{%- assign variant = product.selected_or_first_available_variant -%}
+{%- if zero_decimal_currencies contains currency_code -%}
+  {%- assign variant_price = variant.price | money_without_currency | remove: ',' | remove: '.' | remove: ' ' | strip -%}
+{%- else -%}
+  {%- assign variant_price = variant.price | divided_by: 100.0 -%}
+{%- endif -%}
+{%- assign clean_barcode = variant.barcode | strip -%}
+{%- assign barcode_len = clean_barcode.size -%}
+{%- assign barcode_non_digits = clean_barcode | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' -%}
+{%- assign is_valid_gtin_len = false -%}
+{%- if barcode_len == 8 or barcode_len == 12 or barcode_len == 13 or barcode_len == 14 -%}
+  {%- assign is_valid_gtin_len = true -%}
+{%- endif -%}
+<script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Product",
   "name": {{ product.title | json }},
-  "sku": {{ product.selected_or_first_available_variant.sku | json }},
+  "sku": {{ variant.sku | json }},
+  {% if clean_barcode != blank and barcode_non_digits == blank and is_valid_gtin_len %}
+  "gtin": {{ clean_barcode | json }},
+  {% endif %}
   "offers": {
     "@type": "Offer",
-    "url": {{ shop.url | append: product.url | json }},
-    "priceCurrency": {{ cart.currency.iso_code | json }},
-    "price": {{ product.selected_or_first_available_variant.price | divided_by: 100.0 | json }},
-    "availability": "https://schema.org/{% if product.available %}InStock{% else %}OutOfStock{% endif %}",
+    "url": {{ shop.url | append: variant.url | json }},
+    "priceCurrency": {{ currency_code | json }},
+    "price": {{ variant_price | json }},
+    "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
     "hasMerchantReturnPolicy": {
       "@type": "MerchantReturnPolicy",
       "applicableCountry": "US",
@@ -110,7 +128,7 @@ Disallow: /checkout`,
       "shippingRate": {
         "@type": "MonetaryAmount",
         "value": "0.00",
-        "currency": {{ cart.currency.iso_code | json }}
+        "currency": {{ currency_code | json }}
       },
       "shippingDestination": {
         "@type": "DefinedRegion",
@@ -255,19 +273,36 @@ Disallow: /checkout`,
           'Always bind both Product availability and Offer price inside JSON-LD to the exact variant state rendered in HTML (selected_or_first_available_variant for canonical variant pages, or explicit product.available guard for default templates) — never hardcode InStock.',
         ],
         codeTitle: 'snippets/cartspec-variant-parity.liquid',
-        code: `{%- assign current_variant = product.selected_or_first_available_variant -%}
+        code: `{%- assign zero_decimal_currencies = 'JPY,KRW,VND,CLP,ISK,TWD,HUF,UGX,RWF,PYG' | split: ',' -%}
+{%- assign currency_code = cart.currency.iso_code | default: shop.currency -%}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Product",
+  "@type": "ProductGroup",
+  "productGroupID": {{ product.id | json }},
   "name": {{ product.title | json }},
-  "offers": {
-    "@type": "Offer",
-    "url": {{ shop.url | append: current_variant.url | json }},
-    "priceCurrency": {{ cart.currency.iso_code | json }},
-    "price": {{ current_variant.price | divided_by: 100.0 | json }},
-    "availability": "https://schema.org/{% if current_variant.available %}InStock{% else %}OutOfStock{% endif %}"
-  }
+  "url": {{ shop.url | append: product.url | json }},
+  "hasVariant": [
+    {%- for variant in product.variants -%}
+      {%- if zero_decimal_currencies contains currency_code -%}
+        {%- assign variant_price = variant.price | money_without_currency | remove: ',' | remove: '.' | remove: ' ' | strip -%}
+      {%- else -%}
+        {%- assign variant_price = variant.price | divided_by: 100.0 -%}
+      {%- endif -%}
+    {
+      "@type": "Product",
+      "name": {{ product.title | append: ' - ' | append: variant.title | json }},
+      "sku": {{ variant.sku | json }},
+      "offers": {
+        "@type": "Offer",
+        "url": {{ shop.url | append: variant.url | json }},
+        "priceCurrency": {{ currency_code | json }},
+        "price": {{ variant_price | json }},
+        "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}"
+      }
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ]
 }
 </script>`,
       },

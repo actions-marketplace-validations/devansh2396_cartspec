@@ -354,16 +354,115 @@ export function buildShopifyMetafieldCsv(items) {
  * Build a production Shopify Liquid Schema.org JSON-LD patch snippet covering Product, Offer, Shipping & Return Policy.
  */
 export function buildLiquidSchemaPatch() {
-  return `{% comment %} CartSpec Agentic Commerce Schema.org JSON-LD Patch {% endcomment %}
+  return `{% comment %}
+  CartSpec Agentic Commerce Schema.org JSON-LD Patch (v0.1.7)
+  - Branches on zero-decimal Shopify Markets currencies (JPY, KRW, VND, etc.)
+  - Validates numeric 8/12/13/14-digit GTIN barcodes before emitting "gtin"
+  - Emits multi-variant ProductGroup/hasVariant offers (with per-variant availability)
+  Note: If your theme already outputs {{ product | structured_data }}, extend or replace it to avoid duplicate Product blocks.
+{% endcomment %}
+{%- assign zero_decimal_currencies = 'JPY,KRW,VND,CLP,ISK,TWD,HUF,UGX,RWF,PYG' | split: ',' -%}
+{%- assign currency_code = cart.currency.iso_code | default: shop.currency -%}
 <script type="application/ld+json">
+{%- if product.variants.size > 1 -%}
+{
+  "@context": "https://schema.org",
+  "@type": "ProductGroup",
+  "productGroupID": {{ product.id | json }},
+  "name": {{ product.title | json }},
+  "description": {{ product.description | strip_html | strip_newlines | truncate: 500 | json }},
+  "url": {{ shop.url | append: product.url | json }},
+  "brand": { "@type": "Brand", "name": {{ product.vendor | json }} },
+  {% if product.metafields.custom.material != blank %}
+  "material": {{ product.metafields.custom.material.value | json }},
+  {% endif %}
+  "hasVariant": [
+    {%- for variant in product.variants -%}
+      {%- if zero_decimal_currencies contains currency_code -%}
+        {%- assign variant_price = variant.price | money_without_currency | remove: ',' | remove: '.' | remove: ' ' | strip -%}
+      {%- else -%}
+        {%- assign variant_price = variant.price | divided_by: 100.0 -%}
+      {%- endif -%}
+      {%- assign clean_barcode = variant.barcode | strip -%}
+      {%- assign barcode_len = clean_barcode.size -%}
+      {%- assign barcode_non_digits = clean_barcode | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' -%}
+      {%- assign is_valid_gtin_len = false -%}
+      {%- if barcode_len == 8 or barcode_len == 12 or barcode_len == 13 or barcode_len == 14 -%}
+        {%- assign is_valid_gtin_len = true -%}
+      {%- endif -%}
+    {
+      "@type": "Product",
+      "name": {{ product.title | append: ' - ' | append: variant.title | json }},
+      "sku": {{ variant.sku | json }},
+      {% if clean_barcode != blank and barcode_non_digits == blank and is_valid_gtin_len %}
+      "gtin": {{ clean_barcode | json }},
+      {% endif %}
+      "offers": {
+        "@type": "Offer",
+        "url": {{ shop.url | append: variant.url | json }},
+        "priceCurrency": {{ currency_code | json }},
+        "price": {{ variant_price | json }},
+        "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "applicableCountry": "US",
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": 30
+        },
+        "shippingDetails": {
+          "@type": "OfferShippingDetails",
+          "shippingRate": {
+            "@type": "MonetaryAmount",
+            "value": "0.00",
+            "currency": {{ currency_code | json }}
+          },
+          "shippingDestination": {
+            "@type": "DefinedRegion",
+            "addressCountry": "US"
+          },
+          "deliveryTime": {
+            "@type": "ShippingDeliveryTime",
+            "handlingTime": {
+              "@type": "QuantitativeValue",
+              "minValue": 0,
+              "maxValue": 1,
+              "unitCode": "DAY"
+            },
+            "transitTime": {
+              "@type": "QuantitativeValue",
+              "minValue": 2,
+              "maxValue": 5,
+              "unitCode": "DAY"
+            }
+          }
+        }
+      }
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ]
+}
+{%- else -%}
+{%- assign variant = product.selected_or_first_available_variant -%}
+{%- if zero_decimal_currencies contains currency_code -%}
+  {%- assign variant_price = variant.price | money_without_currency | remove: ',' | remove: '.' | remove: ' ' | strip -%}
+{%- else -%}
+  {%- assign variant_price = variant.price | divided_by: 100.0 -%}
+{%- endif -%}
+{%- assign clean_barcode = variant.barcode | strip -%}
+{%- assign barcode_len = clean_barcode.size -%}
+{%- assign barcode_non_digits = clean_barcode | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9' -%}
+{%- assign is_valid_gtin_len = false -%}
+{%- if barcode_len == 8 or barcode_len == 12 or barcode_len == 13 or barcode_len == 14 -%}
+  {%- assign is_valid_gtin_len = true -%}
+{%- endif -%}
 {
   "@context": "https://schema.org",
   "@type": "Product",
   "name": {{ product.title | json }},
   "description": {{ product.description | strip_html | strip_newlines | truncate: 500 | json }},
-  "sku": {{ product.selected_or_first_available_variant.sku | json }},
-  {% if product.selected_or_first_available_variant.barcode != blank %}
-  "gtin": {{ product.selected_or_first_available_variant.barcode | json }},
+  "sku": {{ variant.sku | json }},
+  {% if clean_barcode != blank and barcode_non_digits == blank and is_valid_gtin_len %}
+  "gtin": {{ clean_barcode | json }},
   {% endif %}
   "brand": { "@type": "Brand", "name": {{ product.vendor | json }} },
   {% if product.metafields.custom.material != blank %}
@@ -371,10 +470,10 @@ export function buildLiquidSchemaPatch() {
   {% endif %}
   "offers": {
     "@type": "Offer",
-    "url": {{ shop.url | append: product.url | json }},
-    "priceCurrency": {{ cart.currency.iso_code | json }},
-    "price": {{ product.selected_or_first_available_variant.price | divided_by: 100.0 | json }},
-    "availability": "https://schema.org/{% if product.available %}InStock{% else %}OutOfStock{% endif %}",
+    "url": {{ shop.url | append: variant.url | json }},
+    "priceCurrency": {{ currency_code | json }},
+    "price": {{ variant_price | json }},
+    "availability": "https://schema.org/{% if variant.available %}InStock{% else %}OutOfStock{% endif %}",
     "hasMerchantReturnPolicy": {
       "@type": "MerchantReturnPolicy",
       "applicableCountry": "US",
@@ -386,7 +485,7 @@ export function buildLiquidSchemaPatch() {
       "shippingRate": {
         "@type": "MonetaryAmount",
         "value": "0.00",
-        "currency": {{ cart.currency.iso_code | json }}
+        "currency": {{ currency_code | json }}
       },
       "shippingDestination": {
         "@type": "DefinedRegion",
@@ -410,6 +509,7 @@ export function buildLiquidSchemaPatch() {
     }
   }
 }
+{%- endif -%}
 </script>`;
 }
 
