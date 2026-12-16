@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -338,4 +339,49 @@ test('MCP handleMcpRequest handles initialize, ping, tools/list, tools/call, err
     params: { name: 'nonexistent_tool', arguments: { domain: 'allbirds.com' } },
   });
   assert.equal(unknownCall.error.code, -32601);
+});
+
+test('package README includes Glama badge, v0.1.9 action pin, and CartSpec storefront CTA', () => {
+  const readmePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'README.md');
+  const readme = fs.readFileSync(readmePath, 'utf8');
+  assert.ok(readme.includes('glama.ai/mcp/servers/devansh2396/cartspec/badges/score.svg'));
+  assert.ok(readme.includes('devansh2396/cartspec@v0.1.9'));
+  assert.ok(readme.includes('cartspec.vespori.com'));
+});
+
+test('inspectVariantParity flags duplicate competing Product JSON-LD script blocks while allowing single ProductGroup', () => {
+  const products = [
+    {
+      handle: 'wool-beanie',
+      title: 'Wool Beanie',
+      variants: [{ price: '38.00', available: true }],
+    },
+  ];
+  const duplicateHtml = `
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Wool Beanie","offers":{"@type":"Offer","price":"38.00","availability":"https://schema.org/InStock"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Wool Beanie (Review App)","offers":{"@type":"Offer","price":"38.00","availability":"https://schema.org/InStock"}}</script>
+  `;
+  const dupResult = inspectVariantParity(
+    [{ ok: true, url: 'https://demo-store.com/products/wool-beanie', text: duplicateHtml }],
+    products,
+  );
+  assert.equal(dupResult.duplicateProductSchemaPages, 1);
+  assert.ok(dupResult.notes.some((n) => n.includes('competing Product JSON-LD script blocks')));
+
+  const cleanGroupHtml = `
+    <script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'ProductGroup',
+      name: 'Wool Beanie',
+      hasVariant: [
+        { '@type': 'Product', name: 'Wool Beanie - Navy', offers: { '@type': 'Offer', price: '38.00', availability: 'https://schema.org/InStock' } },
+        { '@type': 'Product', name: 'Wool Beanie - Olive', offers: { '@type': 'Offer', price: '38.00', availability: 'https://schema.org/InStock' } },
+      ],
+    })}</script>
+  `;
+  const cleanResult = inspectVariantParity(
+    [{ ok: true, url: 'https://demo-store.com/products/wool-beanie', text: cleanGroupHtml }],
+    products,
+  );
+  assert.equal(cleanResult.duplicateProductSchemaPages, 0);
 });

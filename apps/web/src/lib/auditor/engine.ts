@@ -664,6 +664,7 @@ function inspectVariantParity(
   let checkedProducts = 0;
   let soldOutInStockMismatches = 0;
   let priceMismatches = 0;
+  let duplicateProductSchemaPages = 0;
   const notes: string[] = [];
 
   for (const page of productPages) {
@@ -680,15 +681,34 @@ function inspectVariantParity(
 
     const regex = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
     const nodes: Record<string, unknown>[] = [];
+    let productScriptBlocks = 0;
     let match: RegExpExecArray | null;
     while ((match = regex.exec(page.text)) !== null) {
       const rawJson = match[1].trim();
       if (!rawJson) continue;
       try {
-        flattenJsonLdNodes(JSON.parse(rawJson), nodes);
+        const blockNodes: Record<string, unknown>[] = [];
+        flattenJsonLdNodes(JSON.parse(rawJson), blockNodes);
+        if (
+          blockNodes.some((n) => {
+            const types = normalizeTypes(n);
+            return types.includes('Product') || types.includes('ProductGroup');
+          })
+        ) {
+          productScriptBlocks += 1;
+        }
+        nodes.push(...blockNodes);
       } catch {
         // skip invalid JSON-LD block
       }
+    }
+
+    const label = product.title || handle;
+    if (productScriptBlocks > 1) {
+      duplicateProductSchemaPages += 1;
+      notes.push(
+        `${label}: ${productScriptBlocks} competing Product JSON-LD script blocks on one page (theme + SEO/review app conflict causing Google Merchant Center warnings)`,
+      );
     }
 
     const offerNodes: Record<string, unknown>[] = [];
@@ -706,7 +726,6 @@ function inspectVariantParity(
     if (offerNodes.length === 0) continue;
 
     checkedProducts += 1;
-    const label = product.title || handle;
 
     const hasAvailabilityField = product.variants.some((v) => typeof v.available === 'boolean');
     const allSoldOut = hasAvailabilityField && product.variants.every((v) => v.available === false);
@@ -734,7 +753,7 @@ function inspectVariantParity(
     }
   }
 
-  return { checkedProducts, soldOutInStockMismatches, priceMismatches, notes };
+  return { checkedProducts, soldOutInStockMismatches, priceMismatches, duplicateProductSchemaPages, notes };
 }
 
 export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditReport> {
@@ -879,6 +898,11 @@ export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditRe
       `Offer price drift (${parity.priceMismatches}): JSON-LD price disagrees with live /products.json variant price`,
     );
   }
+  if ((parity.duplicateProductSchemaPages ?? 0) > 0) {
+    contradictions.push(
+      `Duplicate Product JSON-LD blocks (${parity.duplicateProductSchemaPages} page(s)): multiple competing Product script tags collide on the same product page`,
+    );
+  }
   if (jsonLd.hasReturnPolicy) {
     verifiedFacts.push('MerchantReturnPolicy JSON-LD present');
   } else if (htmlSignals.hasPolicyLinks) {
@@ -936,6 +960,14 @@ export async function auditStorefront(rawStoreUrl: string): Promise<StoreAuditRe
       severity: 'critical',
       title: `Fix ${parity.soldOutInStockMismatches + parity.priceMismatches} Variant Price/Availability Mismatch(es) in Product JSON-LD`,
       detail: `Rendered JSON-LD differs from live Shopify /products.json variant states (${parity.notes.slice(0, 2).join('; ')}), risking Google Merchant Center & ChatGPT Shopping disapprovals.`,
+    });
+  }
+  if ((parity.duplicateProductSchemaPages ?? 0) > 0) {
+    prioritizedFixes.push({
+      severity: 'high',
+      title: `Consolidate Duplicate Product JSON-LD Scripts (${parity.duplicateProductSchemaPages} Page(s))`,
+      detail:
+        'Multiple competing <script type="application/ld+json"> Product blocks exist on the same product page (usually Dawn/theme markup colliding with an SEO or review app). Remove the older app embed or switch CartSpec Theme Embed to policy-only mode so Google Merchant Center sees one authoritative ProductGroup.',
     });
   }
   if (robots.blockedCount > 0) {

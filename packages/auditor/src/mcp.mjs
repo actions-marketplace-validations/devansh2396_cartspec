@@ -3,7 +3,7 @@ import { auditStorefront } from './audit.mjs';
 export const MCP_PROTOCOL_VERSION = '2024-11-05';
 export const MCP_SERVER_INFO = {
   name: 'cartspec',
-  version: '0.1.7',
+  version: '0.1.9',
 };
 
 export const MCP_TOOLS = [

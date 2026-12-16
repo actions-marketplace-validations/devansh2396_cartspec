@@ -75,6 +75,7 @@ async function main() {
       console.log(`  [${fix.severity.toUpperCase()}] ${fix.title}`);
     }
     console.log(`\nFull Liquid patch, Shopify CSV & 1-click sync: https://cartspec.vespori.com/?domain=${report.domain}`);
+    console.log(`Weekly drift monitoring ($29/mo) or 48h Done-For-You Shopify fix ($249, pay after green rescan): https://cartspec.vespori.com/?domain=${report.domain}#founding-sync`);
   }
 
   if (minScore !== null && report.score < minScore) {

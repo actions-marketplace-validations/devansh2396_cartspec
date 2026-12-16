@@ -1,6 +1,6 @@
 {
   "name": "cartspec",
-  "version": "0.1.7",
+  "version": "0.1.9",
   "mcpName": "io.github.devansh2396/cartspec",
   "description": "Agentic Storefront Protocol Auditor & Shopify Catalog Enrichment CLI/SDK for ChatGPT Shopping, Perplexity, Google AI Mode, and UCP/ACP readiness.",
   "type": "module",
