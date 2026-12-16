@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -338,4 +339,12 @@ test('MCP handleMcpRequest handles initialize, ping, tools/list, tools/call, err
     params: { name: 'nonexistent_tool', arguments: { domain: 'allbirds.com' } },
   });
   assert.equal(unknownCall.error.code, -32601);
+});
+
+test('package README includes Glama badge, v0.1.8 action pin, and CartSpec storefront CTA', () => {
+  const readmePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'README.md');
+  const readme = fs.readFileSync(readmePath, 'utf8');
+  assert.ok(readme.includes('glama.ai/mcp/servers/devansh2396/cartspec/badges/score.svg'));
+  assert.ok(readme.includes('devansh2396/cartspec@v0.1.8'));
+  assert.ok(readme.includes('cartspec.vespori.com'));
 });
