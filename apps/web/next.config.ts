@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
         source: '/api/(.*)',
         headers: [{ key: 'Cache-Control', value: 'no-store' }],
       },
+      {
+        source: '/(.*)',
+        has: [{ type: 'host', value: '.*\\.vercel\\.app' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
     ];
   },
 };
