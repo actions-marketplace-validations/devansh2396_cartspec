@@ -648,8 +648,8 @@ export function AuditWorkbench() {
                   <button
                     type="button"
                     onClick={() => {
-                      setLeadPlan('dfy-249');
-                      captureEvent('cartspec_dfy_249_clicked', {
+                      setLeadPlan('dfy-49');
+                      captureEvent('cartspec_dfy_49_clicked', {
                         domain: report.domain,
                         placement: 'top_scorecard',
                       });
@@ -657,7 +657,7 @@ export function AuditWorkbench() {
                     }}
                     className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
                   >
-                    Fix in 48h — $249
+                    Fix in 24h &mdash; from $49
                   </button>
                   <button
                     type="button"
@@ -772,12 +772,12 @@ export function AuditWorkbench() {
                   </div>
                 )}
 
-                <div className="mt-5 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-5">
+                <div className="mt-5 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-6">
                   {[
-                    { label: 'sitemap.xml', ok: report.discovery.sitemapPresent },
-                    { label: 'llms.txt', ok: report.discovery.llmsTxtPresent },
-                    { label: '.well-known/ucp', ok: report.discovery.ucpPresent },
-                    { label: 'Return JSON-LD', ok: report.jsonLd.hasReturnPolicy },
+                    { label: 'sitemap.xml', ok: report.discovery.sitemapPresent, failPrefix: 'MISSING' },
+                    { label: 'llms.txt', ok: report.discovery.llmsTxtPresent, failPrefix: 'MISSING' },
+                    { label: '.well-known/ucp', ok: report.discovery.ucpPresent, failPrefix: 'MISSING' },
+                    { label: 'Return JSON-LD', ok: report.jsonLd.hasReturnPolicy, failPrefix: 'MISSING' },
                     ...(report.parity && report.parity.checkedProducts > 0
                       ? [
                           {
@@ -785,6 +785,15 @@ export function AuditWorkbench() {
                             ok:
                               report.parity.soldOutInStockMismatches === 0 &&
                               report.parity.priceMismatches === 0,
+                            failPrefix: 'CONFLICT',
+                          },
+                          {
+                            label:
+                              (report.parity.duplicateProductSchemaPages ?? 0) > 0
+                                ? `${report.parity.duplicateProductSchemaPages} Duplicate JSON-LD`
+                                : 'Single Product Schema',
+                            ok: (report.parity.duplicateProductSchemaPages ?? 0) === 0,
+                            failPrefix: 'CONFLICT',
                           },
                         ]
                       : []),
@@ -794,10 +803,12 @@ export function AuditWorkbench() {
                       className={`rounded-lg border px-2.5 py-2 font-mono text-[11px] ${
                         flag.ok
                           ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-500'
+                          : flag.failPrefix === 'CONFLICT'
+                            ? 'border-red-500/40 bg-red-500/10 text-red-300'
+                            : 'border-zinc-800 bg-zinc-950 text-zinc-500'
                       }`}
                     >
-                      {flag.ok ? 'PASS' : 'MISSING'} &middot; {flag.label}
+                      {flag.ok ? 'PASS' : flag.failPrefix} &middot; {flag.label}
                     </div>
                   ))}
                 </div>
@@ -1100,25 +1111,34 @@ export function AuditWorkbench() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-                        Done-For-You 48h Fix
+                        Done-For-You 24h&ndash;48h Fix
                       </span>
-                      <span className="font-mono text-xs font-bold text-white">$249 once</span>
+                      <span className="font-mono text-xs font-bold text-white">From $49 once</span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
-                      We fix <span className="font-mono text-white">{report.domain}</span> Offer parity, MerchantReturnPolicy, OfferShippingDetails &amp; robots.txt in 48h &mdash; pay only after verified green rescan.
+                      Choose a safe Liquid return/shipping patch (<span className="font-mono text-white">$49</span>), multi-variant &amp; duplicate JSON-LD cure (<span className="font-mono text-white">$149</span>), or full storewide + CI cleanup (<span className="font-mono text-white">$249</span>) on <span className="font-mono text-white">{report.domain}</span> &mdash; pay only after verified green rescan.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLeadPlan('dfy-249');
-                      captureEvent('cartspec_dfy_249_clicked', { domain: report.domain });
-                      document.getElementById('founding-sync')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="mt-3 w-full rounded-lg border border-amber-500/50 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
-                  >
-                    Request 48h DFY Fix &mdash; $249
-                  </button>
+                  <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    {[
+                      { id: 'dfy-49', label: '$49 Patch', event: 'cartspec_dfy_49_clicked' },
+                      { id: 'dfy-149', label: '$149 Parity', event: 'cartspec_dfy_149_clicked' },
+                      { id: 'dfy-249', label: '$249 Full', event: 'cartspec_dfy_249_clicked' },
+                    ].map((tier) => (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => {
+                          setLeadPlan(tier.id);
+                          captureEvent(tier.event, { domain: report.domain, tier: tier.id });
+                          document.getElementById('founding-sync')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-2 py-2 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25"
+                      >
+                        {tier.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1417,9 +1437,11 @@ export function AuditWorkbench() {
                 onChange={(e) => setLeadPlan(e.target.value)}
                 className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
               >
+                <option value="dfy-49">Done-For-You 24h Audit + Return/Shipping Liquid Patch ($49 once, pay after green rescan)</option>
+                <option value="dfy-149">Done-For-You 48h Multi-Variant &amp; Duplicate JSON-LD Cure ($149 once, pay after green rescan)</option>
+                <option value="dfy-249">Done-For-You 48h Storewide Catalog + GitHub CI Fix ($249 once, pay after green rescan)</option>
                 <option value="pro">Founding Pro — $29/mo (up to 500 SKUs, reg $59)</option>
                 <option value="scale">Founding Scale — $79/mo (up to 5,000 SKUs, reg $159)</option>
-                <option value="dfy-249">Done-For-You 48h Schema &amp; Parity Fix ($249 one-time, pay after verification)</option>
               </select>
             </div>
 
