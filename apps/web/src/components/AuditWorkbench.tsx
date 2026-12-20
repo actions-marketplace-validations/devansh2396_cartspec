@@ -659,6 +659,21 @@ export function AuditWorkbench() {
                   >
                     Fix in 24h &mdash; from $49
                   </button>
+                  <a
+                    href="https://www.fiverr.com/s/K3kjr14"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      captureEvent('cartspec_fiverr_escrow_clicked', {
+                        domain: report.domain,
+                        score: report.score,
+                        placement: 'top_scorecard',
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20"
+                  >
+                    Order Fix on Fiverr ($50)
+                  </a>
                   <button
                     type="button"
                     onClick={() => openPaddleCheckout('pro')}
