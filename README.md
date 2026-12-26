@@ -48,8 +48,15 @@ Use [`skills/cartspec-shopify-audit/SKILL.md`](skills/cartspec-shopify-audit/SKI
 
 - Interactive 52-Brand Benchmark Study: https://cartspec.vespori.com/benchmark
 - Canonical Medium Write-Up: https://medium.com/@futurewealth.ailab/we-audited-52-live-dtc-storefronts-for-ai-shopping-agent-readiness-here-is-what-broke-023d0775c5a1
+- Duplicate JSON-LD & Variant Parity Deep Dive (`v0.1.9`): https://dev.to/shipcraftlabs/why-green-shopify-schema-badges-still-fail-google-merchant-center-and-ai-shopping-duplicate-19n1
 - Public Storefront Auditor & 1-Click Shopify OAuth Sync: https://cartspec.vespori.com
 - Engineering Guides: https://cartspec.vespori.com/guides
+
+## Done-For-You Storefront Fixes & Ecosystem
+
+- **24h Fixed-Scope Storefront Remediation (`$50` Escrow / `$49` Direct):** Need Google Merchant Center `MerchantReturnPolicy`, `OfferShippingDetails`, duplicate `Product` JSON-LD deduplication, or `/products.json` availability parity fixed in 24 hours? Order via [Fiverr Escrow (\$50)](https://www.fiverr.com/s/K3kjr14) or unlock your free patch / `$49` direct fix on [cartspec.vespori.com](https://cartspec.vespori.com).
+- **Free Agent Skill on Agensi.io:** [CartSpec — Shopify JSON-LD & AI Shopping Parity Auditor](https://www.agensi.io/skills/cartspec-shopify-json-ld-ai-shopping-parity-auditor)
+- **Official MCP Registry & Glama:** `io.github.devansh2396/cartspec` · [Glama Grade A (`4.3/5.0`)](https://glama.ai/mcp/servers/devansh2396/cartspec)
 
 ## GitHub Action (`CartSpec Storefront Audit`)
 

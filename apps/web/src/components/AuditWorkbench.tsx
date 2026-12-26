@@ -84,9 +84,10 @@ export function AuditWorkbench() {
   const [inlineNotice, setInlineNotice] = useState<{ ok: boolean; msg: string } | null>(null);
   const inlineEmailInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Email-Gated Full CSV Export Unlock
+  // Email-Gated Full CSV & Patch Unlock
   const [csvUnlocked, setCsvUnlocked] = useState(false);
   const [showCsvPrompt, setShowCsvPrompt] = useState(false);
+  const [pendingUnlockAction, setPendingUnlockAction] = useState<'csv' | 'patch'>('csv');
   const [csvEmail, setCsvEmail] = useState('');
   const [csvSaving, setCsvSaving] = useState(false);
   const [csvError, setCsvError] = useState<string | null>(null);
@@ -270,6 +271,7 @@ export function AuditWorkbench() {
       return;
     }
     setCsvError(null);
+    setPendingUnlockAction('csv');
     setShowCsvPrompt(true);
   }
 
@@ -285,7 +287,7 @@ export function AuditWorkbench() {
         body: JSON.stringify({
           email: csvEmail,
           storeUrl: report.origin,
-          plan: 'csv-export',
+          plan: pendingUnlockAction === 'patch' ? 'patch-unlock' : 'csv-export',
           skuCount: String(report.catalog?.sampledProducts || 'public-audit'),
           ref: refParam || undefined,
           score: report.score,
@@ -297,15 +299,21 @@ export function AuditWorkbench() {
         setCsvError(json.error || 'Please enter a valid work email.');
         return;
       }
-      captureEvent('cartspec_csv_unlocked', {
+      captureEvent(pendingUnlockAction === 'patch' ? 'cartspec_patch_unlocked' : 'cartspec_csv_unlocked', {
         domain: report.domain,
         sampledProducts: report.catalog?.sampledProducts || 0,
       });
       setCsvUnlocked(true);
       setShowCsvPrompt(false);
-      triggerCsvDownload(report);
+      if (pendingUnlockAction === 'patch' && report.liquidSchemaPatch) {
+        await navigator.clipboard.writeText(report.liquidSchemaPatch);
+        setCopiedPatch(true);
+        setTimeout(() => setCopiedPatch(false), 2000);
+      } else {
+        triggerCsvDownload(report);
+      }
     } catch {
-      setCsvError(`Network error unlocking CSV. Email ${CONTACT_EMAIL}.`);
+      setCsvError(`Network error unlocking report. Email ${CONTACT_EMAIL}.`);
     } finally {
       setCsvSaving(false);
     }
@@ -313,6 +321,12 @@ export function AuditWorkbench() {
 
   async function handleCopyLiquid() {
     if (!report?.liquidSchemaPatch) return;
+    if (!csvUnlocked) {
+      setCsvError(null);
+      setPendingUnlockAction('patch');
+      setShowCsvPrompt(true);
+      return;
+    }
     await navigator.clipboard.writeText(report.liquidSchemaPatch);
     setCopiedPatch(true);
     setTimeout(() => setCopiedPatch(false), 2000);
@@ -948,24 +962,29 @@ export function AuditWorkbench() {
                     className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-emerald-500/60"
                   >
                     {copiedPatch ? <Check className="h-4 w-4 text-emerald-400" /> : <Code2 className="h-4 w-4" />}
-                    {report.patchType === 'html_jsonld'
-                      ? copiedPatch
-                        ? 'Copied HTML JSON-LD'
-                        : 'Copy HTML JSON-LD Patch'
-                      : copiedPatch
-                        ? 'Copied Liquid JSON-LD'
-                        : 'Copy Liquid JSON-LD Patch'}
+                    {!csvUnlocked
+                      ? report.patchType === 'html_jsonld'
+                        ? 'Unlock HTML JSON-LD Patch Free'
+                        : 'Unlock Liquid JSON-LD Patch Free'
+                      : report.patchType === 'html_jsonld'
+                        ? copiedPatch
+                          ? 'Copied HTML JSON-LD'
+                          : 'Copy HTML JSON-LD Patch'
+                        : copiedPatch
+                          ? 'Copied Liquid JSON-LD'
+                          : 'Copy Liquid JSON-LD Patch'}
                   </button>
                 </div>
               </div>
 
-              {showCsvPrompt && report.catalog.isShopifyProductsJson && !csvUnlocked && (
+              {showCsvPrompt && !csvUnlocked && (
                 <form
                   onSubmit={handleCsvUnlockSubmit}
                   className="mt-4 flex flex-col gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4 sm:flex-row sm:items-center"
                 >
                   <div className="flex-1 text-xs text-zinc-200">
-                    Enter your work or store email to download the instant bulk Shopify Metafield CSV for{' '}
+                    Enter your work or store email to unlock the copy-paste{' '}
+                    {report.patchType === 'html_jsonld' ? 'HTML JSON-LD patch' : 'Liquid JSON-LD patch & SKU CSV'} for{' '}
                     <span className="font-mono font-semibold text-white">{report.domain}</span>:
                   </div>
                   <input
@@ -974,7 +993,7 @@ export function AuditWorkbench() {
                     value={csvEmail}
                     onChange={(e) => setCsvEmail(e.target.value)}
                     placeholder="founder@yourstore.com"
-                    aria-label="Email to unlock Shopify Metafield CSV"
+                    aria-label="Email to unlock patch and CSV"
                     className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none sm:w-56"
                   />
                   <button
@@ -983,7 +1002,11 @@ export function AuditWorkbench() {
                     className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-emerald-950 transition hover:bg-emerald-400 disabled:opacity-60"
                   >
                     {csvSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                    {csvSaving ? 'Unlocking...' : 'Download CSV'}
+                    {csvSaving
+                      ? 'Unlocking...'
+                      : pendingUnlockAction === 'patch'
+                        ? 'Unlock & Copy Patch'
+                        : 'Download CSV'}
                   </button>
                   {csvError && <p className="text-xs text-red-300 sm:ml-2">{csvError}</p>}
                 </form>
