@@ -29,7 +29,7 @@ runs:
         CARTSPEC_MIN_SCORE: ${{ inputs.min_score }}
       run: |
         set -euo pipefail
-        REPORT_JSON=$(npx --yes cartspec@0.1.3 audit "$CARTSPEC_STORE" --json)
+        REPORT_JSON=$(npx --yes cartspec@0.1.9 audit "$CARTSPEC_STORE" --json)
         SCORE=$(node -e "const r = JSON.parse(process.argv[1]); console.log(r.score);" "$REPORT_JSON")
         GRADE=$(node -e "const r = JSON.parse(process.argv[1]); console.log(r.grade);" "$REPORT_JSON")
         echo "score=$SCORE" >> "$GITHUB_OUTPUT"
@@ -39,7 +39,8 @@ runs:
           echo "### CartSpec Agentic Storefront Audit — $CARTSPEC_STORE"
           echo "- **Score:** \`$SCORE / 100\` (**Grade $GRADE**)"
           echo "- **Minimum Gate:** \`$CARTSPEC_MIN_SCORE / 100\`"
-          echo "- **Interactive Report:** https://cartspec.vespori.com/?store=$CARTSPEC_STORE"
+          echo "- **Interactive Report & Free Liquid Patch:** https://cartspec.vespori.com/?store=$CARTSPEC_STORE&ref=gh-action"
+          echo "- **24h Done-For-You GMC/Schema Fix:** From \$49 or \$50 via Fiverr escrow (https://www.fiverr.com/s/K3kjr14)"
         } >> "$GITHUB_STEP_SUMMARY"
 
         if [ "$SCORE" -lt "$CARTSPEC_MIN_SCORE" ]; then
