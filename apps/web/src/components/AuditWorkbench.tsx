@@ -101,7 +101,7 @@ export function AuditWorkbench() {
       const res = await fetch('/api/audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: clean }),
+        body: JSON.stringify({ url: clean, ...(refParam ? { ref: refParam } : {}) }),
       });
       const data = (await res.json()) as { ok?: boolean; report?: StoreAuditReport; error?: string };
       if (!res.ok || !data.report) {
