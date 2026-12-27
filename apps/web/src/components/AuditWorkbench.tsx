@@ -707,6 +707,43 @@ export function AuditWorkbench() {
                   </button>
                 </div>
               </div>
+
+              {!csvUnlocked ? (
+                <form
+                  onSubmit={(e) => {
+                    setPendingUnlockAction('patch');
+                    void handleCsvUnlockSubmit(e);
+                  }}
+                  className="flex flex-col gap-2 border-t border-zinc-800/80 pt-3 sm:flex-row sm:items-center md:col-span-3"
+                >
+                  <span className="text-xs font-medium text-zinc-300">
+                    Get the copy-paste {report.patchType === 'html_jsonld' ? 'HTML JSON-LD patch' : 'Liquid patch & SKU CSV'} free:
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    value={csvEmail}
+                    onChange={(e) => setCsvEmail(e.target.value)}
+                    placeholder="founder@yourstore.com"
+                    aria-label="Work email to unlock patch"
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none sm:w-56"
+                  />
+                  <button
+                    type="submit"
+                    disabled={csvSaving}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-emerald-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                  >
+                    {csvSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Code2 className="h-3.5 w-3.5" />}
+                    {csvSaving ? 'Unlocking...' : 'Email & Unlock Liquid Patch Free'}
+                  </button>
+                  {csvError && <span className="text-xs text-red-300">{csvError}</span>}
+                </form>
+              ) : (
+                <div className="flex items-center gap-2 border-t border-zinc-800/80 pt-3 text-xs font-semibold text-emerald-300 md:col-span-3">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  Patch &amp; SKU CSV unlocked &mdash; ready to copy or download below.
+                </div>
+              )}
             </div>
 
             {/* AI Shopping Agent Machine View Comparison */}
