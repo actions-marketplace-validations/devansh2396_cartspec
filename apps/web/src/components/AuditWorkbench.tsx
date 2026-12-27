@@ -701,9 +701,23 @@ export function AuditWorkbench() {
                       document.getElementById('inline-report-capture')?.scrollIntoView({ behavior: 'smooth' });
                       setTimeout(() => inlineEmailInputRef.current?.focus(), 250);
                     }}
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-emerald-500/60"
+                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-emerald-500/60 print:hidden"
                   >
                     Email Full Diff Free
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      captureEvent('cartspec_client_pdf_exported', {
+                        domain: report.domain,
+                        score: report.score,
+                        placement: 'top_scorecard',
+                      });
+                      if (typeof window !== 'undefined') window.print();
+                    }}
+                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-emerald-500/60 print:hidden"
+                  >
+                    Export Client PDF
                   </button>
                 </div>
               </div>

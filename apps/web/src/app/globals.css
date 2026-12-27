@@ -11,3 +11,24 @@ body {
   color: #f4f4f5;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background-color: #ffffff !important;
+    color: #18181b !important;
+  }
+  nav,
+  footer,
+  form,
+  button,
+  .print\:hidden {
+    display: none !important;
+  }
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}
