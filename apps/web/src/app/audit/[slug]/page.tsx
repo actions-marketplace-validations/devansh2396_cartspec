@@ -210,8 +210,22 @@ export default async function BrandAuditPage({ params }: { params: Promise<{ slu
               href={`/?store=${encodeURIComponent(entry.domain)}`}
               className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400"
             >
-              Export Metafield CSV &amp; Liquid Patch -&gt;
+              Unlock Metafield CSV &amp; Liquid Patch -&gt;
             </Link>
+            <Link
+              href={`/?store=${encodeURIComponent(entry.domain)}#founding-sync`}
+              className="rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+            >
+              Fix in 24h &mdash; from $49
+            </Link>
+            <a
+              href="https://www.fiverr.com/s/K3kjr14"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/20"
+            >
+              Order Fix on Fiverr ($50)
+            </a>
             <Link
               href="/guides/shopify-merchant-return-policy-shipping-json-ld-liquid"
               className="rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-200 hover:border-emerald-500/50"

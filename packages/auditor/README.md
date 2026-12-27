@@ -47,12 +47,16 @@ Fail theme or Hydrogen CI builds before a merge accidentally blocks `OAI-SearchB
     min_score: 70
 ```
 
-## Hosted Monitoring & Done-For-You 48h Shopify Fix
+## Hosted Monitoring, Agent Skill & Done-For-You 24h Shopify Fix
 
-- **Free 5-Second Auditor & Liquid Patch:** https://cartspec.vespori.com
+- **Free 5-Second Auditor & Email-Unlocked Liquid Patch:** https://cartspec.vespori.com
+- **24h Fixed-Scope Storefront Fixes (from `$49` direct / `$50` Fiverr Escrow):**
+  - Direct (`$49 / $149 / $249`): https://cartspec.vespori.com/#founding-sync
+  - Fiverr Escrow (`$50 / $150 / $250`): https://www.fiverr.com/s/K3kjr14
+- **Free Agent Skill on Agensi.io:** https://www.agensi.io/skills/cartspec-shopify-json-ld-ai-shopping-parity-auditor
+- **Duplicate JSON-LD & Variant Parity Deep Dive (`v0.1.9`):** https://dev.to/shipcraftlabs/why-green-shopify-schema-badges-still-fail-google-merchant-center-and-ai-shopping-duplicate-19n1
 - **Founding Pro ($29/mo):** Automated weekly AI readiness & `/products.json` parity drift monitoring (up to 500 SKUs).
 - **Agency Scale ($79/mo):** Multi-store monitoring + client-ready schema & GMC parity scorecards (up to 5,000 SKUs).
-- **Done-For-You 48h Schema & GMC Parity Fix ($249 once):** Pay only after a verified green rescan on https://cartspec.vespori.com/#founding-sync.
 
 ## Programmatic SDK Usage
 
