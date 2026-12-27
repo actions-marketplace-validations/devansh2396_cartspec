@@ -324,4 +324,75 @@ Disallow: /checkout`,
       },
     ],
   },
+  {
+    slug: 'fix-google-merchant-center-mismatched-value-price-availability-shopify',
+    title: 'How to Fix Google Merchant Center Mismatched Value (Price & Availability) Errors on Shopify',
+    summary:
+      'Step-by-step fix for GMC disapproved products caused by sold-out variants marked InStock, duplicate Product JSON-LD blocks from Shopify SEO apps, and missing MerchantReturnPolicy schema.',
+    readTime: '5 min read',
+    updatedAt: '2026-12-28',
+    category: 'Google Merchant Center',
+    sections: [
+      {
+        heading: 'Why Google Merchant Center Disapproves Products Even With Green Schema Badges',
+        body: [
+          'Most Shopify stores hit "Mismatched value (page crawl) [price]" or "[availability]" in Google Merchant Center right after a sale, inventory sell-out, or installing a second SEO/reviews app. Googlebot crawls your live product page HTML and compares the structured JSON-LD Offer against your Merchant Center feed and live Shopify /products.json inventory.',
+          'Even when Google Rich Results Test shows a green checkmark, your theme or app may be emitting a stale price, marking a sold-out variant as InStock, or outputting duplicate competing Product JSON-LD blocks where Google reads the wrong block first.',
+        ],
+      },
+      {
+        heading: '1. Spot Competing JSON-LD Blocks & Variant Drift in 5 Seconds',
+        body: [
+          'Run a free live scan at https://cartspec.vespori.com/?ref=gmc-guide or in your terminal with `npx cartspec audit yourstore.com`. CartSpec compares every rendered Product JSON-LD block against live /products.json variant pricing and stock, flagging exact duplicate-block conflicts and InStock contradictions.',
+        ],
+      },
+      {
+        heading: '2. Replace Stale App Markup With One Canonical Shopify Liquid Offer Block',
+        body: [
+          'Disable duplicate Product JSON-LD output inside overlapping SEO/review apps so only one canonical ProductGroup / Product block renders per product URL, driven directly from `product.selected_or_first_available_variant` and `variant.available`.',
+        ],
+        codeTitle: 'snippets/cartspec-gmc-parity.liquid (Canonical Price, Availability & Return Policy)',
+        code: `<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ product.title | json }},
+  "offers": {
+    "@type": "Offer",
+    "url": {{ shop.url | append: product.selected_or_first_available_variant.url | json }},
+    "priceCurrency": {{ cart.currency.iso_code | json }},
+    "price": {{ product.selected_or_first_available_variant.price | money_without_currency | replace: ',', '' | json }},
+    "availability": "https://schema.org/{% if product.selected_or_first_available_variant.available %}InStock{% else %}OutOfStock{% endif %}",
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": {{ localization.country.iso_code | json }},
+      "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+      "merchantReturnDays": 30
+    }
+  }
+}
+</script>`,
+      },
+      {
+        heading: '3. Re-Verify Before Requesting a Merchant Center Review',
+        body: [
+          'After publishing your theme change, re-run `npx cartspec audit yourstore.com --min-score 80` (or scan at https://cartspec.vespori.com/?ref=gmc-guide) before clicking "Request review" in Google Merchant Center. Need our team to clean up duplicate app schema and fix GMC parity in 24 hours? Book fixed-scope remediation from $49 on CartSpec or $50 via Fiverr escrow (https://www.fiverr.com/s/K3kjr14).',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Why does GMC say "Mismatched value (page crawl) [availability]" when the product is sold out?',
+        a: 'Your theme or SEO app JSON-LD still outputs schema.org/InStock on the product HTML even though Shopify inventory is 0. CartSpec detects this exact mismatch by comparing rendered JSON-LD against live /products.json variant availability.',
+      },
+      {
+        q: 'Can two Shopify SEO or review apps cause Google Merchant Center disapprovals?',
+        a: 'Yes. Duplicate Product JSON-LD blocks often have conflicting prices, currencies, or stock statuses, causing Googlebot to read the stale block and disapprove the SKU.',
+      },
+      {
+        q: 'How fast can I verify the fix before requesting a GMC re-crawl?',
+        a: 'Immediately after publishing your Shopify theme edit, run a 5-second scan on cartspec.vespori.com or via npx cartspec audit yourstore.com to confirm zero parity contradictions.',
+      },
+    ],
+  },
 ];
