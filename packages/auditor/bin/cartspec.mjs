@@ -74,8 +74,8 @@ async function main() {
     for (const fix of report.prioritizedFixes) {
       console.log(`  [${fix.severity.toUpperCase()}] ${fix.title}`);
     }
-    console.log(`\nFull Liquid patch, Shopify CSV & 1-click sync: https://cartspec.vespori.com/?domain=${report.domain}`);
-    console.log(`Weekly drift monitoring ($29/mo) or 48h Done-For-You Shopify fix ($249, pay after green rescan): https://cartspec.vespori.com/?domain=${report.domain}#founding-sync`);
+    console.log(`\nFree Liquid JSON-LD patch & Shopify SKU CSV: https://cartspec.vespori.com/?store=${encodeURIComponent(report.domain)}&ref=cli`);
+    console.log(`Need GMC / AI shopping parity fixed in 24h? DFY from $49 (https://cartspec.vespori.com/?store=${encodeURIComponent(report.domain)}&ref=cli#founding-sync) or $50 Fiverr escrow (https://www.fiverr.com/s/K3kjr14)`);
   }
 
   if (minScore !== null && report.score < minScore) {

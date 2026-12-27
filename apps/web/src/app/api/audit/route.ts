@@ -10,22 +10,43 @@ export const maxDuration = 30;
 const auditIpLimiter = createSlidingWindowLimiter({ maxRequests: 20, windowMs: 60_000 });
 const auditReportCache = createTtlCache<StoreAuditReport>({ ttlMs: 10 * 60_000, maxEntries: 200 });
 
+const BOT_UA_PATTERN =
+  /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegrambot|slackbot|discordbot|twitterbot|linkedinbot|applebot|ahrefs|semrush|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|oai-searchbot|perplexitybot|meta-externalagent|headlesschrome|playwright|puppeteer|lighthouse|gtmetrix|pingdom|uptimerobot|curl\/|wget\/|python-requests|go-http-client|node-fetch|undici/i;
+
+function isBotUserAgent(ua: string): boolean {
+  const trimmed = ua.trim();
+  return !trimmed || BOT_UA_PATTERN.test(trimmed);
+}
+
+function parseSourceHost(referer: string): string {
+  if (!referer) return 'direct';
+  try {
+    return new URL(referer).hostname || 'direct';
+  } catch {
+    return 'direct';
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const raw = await request.text();
     if (raw.length > 4096) {
       return NextResponse.json({ error: 'Payload too large.' }, { status: 413 });
     }
-    const body = JSON.parse(raw) as { url?: string; internal?: boolean; studioTest?: boolean; fresh?: boolean };
+    const body = JSON.parse(raw) as { url?: string; internal?: boolean; studioTest?: boolean; fresh?: boolean; ref?: string };
     const target = String(body?.url || '').trim();
     if (!target) {
       return NextResponse.json({ error: 'Please provide a store domain or URL.' }, { status: 400 });
     }
 
+    const userAgent = request.headers.get('user-agent') || '';
+    const referer = request.headers.get('referer') || '';
+    const refTag = typeof body?.ref === 'string' && body.ref.trim() ? body.ref.trim().slice(0, 80) : undefined;
     const isInternal =
       Boolean(body?.internal) ||
       Boolean(body?.studioTest) ||
       request.headers.get('x-cartspec-internal') === '1';
+    const isBot = !isInternal && isBotUserAgent(userAgent);
     if (!isInternal) {
       const rateCheck = auditIpLimiter.check(extractClientIp(request));
       if (!rateCheck.allowed) {
@@ -51,7 +72,11 @@ export async function POST(request: Request) {
     auditReportCache.set(cacheKey, report);
 
     try {
-      const prefix = isInternal ? 'cartspec-audits/internal' : 'cartspec-audits/external';
+      const prefix = isInternal
+        ? 'cartspec-audits/internal'
+        : isBot
+          ? 'cartspec-audits/bot'
+          : 'cartspec-audits/external';
       await savePrivateRecord(prefix, {
         domain: report.domain,
         platform: report.platform,
@@ -60,6 +85,9 @@ export async function POST(request: Request) {
         criticalIssuesCount: report.prioritizedFixes.filter((f) => f.severity === 'critical').length,
         durationMs: report.durationMs,
         internal: isInternal,
+        bot: isBot,
+        sourceHost: parseSourceHost(referer),
+        ...(refTag ? { ref: refTag } : {}),
       });
     } catch {
       // Telemetry failures must never block live user audit responses
