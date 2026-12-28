@@ -33,7 +33,14 @@ export async function POST(request: Request) {
     if (raw.length > 4096) {
       return NextResponse.json({ error: 'Payload too large.' }, { status: 413 });
     }
-    const body = JSON.parse(raw) as { url?: string; internal?: boolean; studioTest?: boolean; fresh?: boolean; ref?: string };
+    const body = JSON.parse(raw) as {
+      url?: string;
+      internal?: boolean;
+      studioTest?: boolean;
+      fresh?: boolean;
+      ref?: string;
+      autoRun?: boolean;
+    };
     const target = String(body?.url || '').trim();
     if (!target) {
       return NextResponse.json({ error: 'Please provide a store domain or URL.' }, { status: 400 });
@@ -47,6 +54,7 @@ export async function POST(request: Request) {
       Boolean(body?.studioTest) ||
       request.headers.get('x-cartspec-internal') === '1';
     const isBot = !isInternal && isBotUserAgent(userAgent);
+    const isAutoRun = Boolean(body?.autoRun);
     if (!isInternal) {
       const rateCheck = auditIpLimiter.check(extractClientIp(request));
       if (!rateCheck.allowed) {
@@ -76,7 +84,9 @@ export async function POST(request: Request) {
         ? 'cartspec-audits/internal'
         : isBot
           ? 'cartspec-audits/bot'
-          : 'cartspec-audits/external';
+          : isAutoRun && !refTag
+            ? 'cartspec-audits/autorun'
+            : 'cartspec-audits/external';
       await savePrivateRecord(prefix, {
         domain: report.domain,
         platform: report.platform,
@@ -86,6 +96,7 @@ export async function POST(request: Request) {
         durationMs: report.durationMs,
         internal: isInternal,
         bot: isBot,
+        autoRun: isAutoRun,
         sourceHost: parseSourceHost(referer),
         ...(refTag ? { ref: refTag } : {}),
       });
