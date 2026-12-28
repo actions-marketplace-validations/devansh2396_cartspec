@@ -92,7 +92,7 @@ export function AuditWorkbench() {
   const [csvSaving, setCsvSaving] = useState(false);
   const [csvError, setCsvError] = useState<string | null>(null);
 
-  async function runAudit(targetDomain: string) {
+  async function runAudit(targetDomain: string, opts?: { autoRun?: boolean }) {
     const clean = targetDomain.trim();
     if (!clean) return;
     setLoading(true);
@@ -101,7 +101,11 @@ export function AuditWorkbench() {
       const res = await fetch('/api/audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: clean, ...(refParam ? { ref: refParam } : {}) }),
+        body: JSON.stringify({
+          url: clean,
+          ...(refParam ? { ref: refParam } : {}),
+          ...(opts?.autoRun ? { autoRun: true } : {}),
+        }),
       });
       const data = (await res.json()) as { ok?: boolean; report?: StoreAuditReport; error?: string };
       if (!res.ok || !data.report) {
@@ -151,7 +155,7 @@ export function AuditWorkbench() {
   useEffect(() => {
     if (initialStoreParam) {
       setStoreInput(initialStoreParam);
-      void runAudit(initialStoreParam);
+      void runAudit(initialStoreParam, { autoRun: true });
     }
   }, [initialStoreParam]);
 
